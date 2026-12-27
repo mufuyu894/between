@@ -1,0 +1,79 @@
+// The dial transmits wheel intent to the film, not straight to its clock.
+// A large inertial packet can never skip a receiver or release the camera
+// before the last picture has actually been displayed.
+export const frames={phones:20,room:21,wall:29,cane:22};
+export const seconds={phones:6.4,room:7.68,wall:10.8,cane:7.1};
+export const hotelClock={hold:7.12,release:2.16};
+export const relayClock={period:17.2,preroll:.36,footage:15.76,up:.552,down:1.2};
+
+// Map the shorter scroll to the complete master. A cut lives halfway
+// between two physical detents.
+// A replay runs forward through the very same edit points.
+const edits=[0,7.5,13.5,18.5,26];
+const marks=edits.map((f,i)=>i===0?0:i===4?frames.room:Math.floor(f/26*frames.room)+.5);
+export function roomPosition(progress){
+  const u=progress*frames.room;
+  let i=1;
+  while(i<marks.length-1&&marks[i]<u)i++;
+  const q=(u-marks[i-1])/(marks[i]-marks[i-1]);
+  return (edits[i-1]+(edits[i]-edits[i-1])*q)/26;
+}
+
+const clip=(n,a,b)=>Math.min(b,Math.max(a,n));
+
+export function makeShuttle(stations,order,reduced){
+  const list=order.filter(key=>Object.hasOwn(frames,key)).map(key=>({key,y:stations[key].y,n:frames[key]})).sort((a,b)=>a.y-b.y);
+  // One visit belongs to this open document. Neither a camera flight nor
+  // returning to the top resets it. An upward pass never books a visit.
+  const seen=new Set();
+  let held=null,want=0,film=0,replay=false;
+  function drop(){held=null;want=film=0;replay=false;}
+  function skip(){const active=!!held;drop();return active;}
+  function fresh(key){return !seen.has(key);}
+  function engage(stop,automatic=false){
+    seen.add(stop.key);
+    held=stop;replay=automatic;film=want=0;
+  }
+  function arm(key,automatic=false){
+    drop();
+    if(!automatic&&(reduced||!fresh(key)))return;
+    const stop=list.find(s=>s.key===key);
+    if(stop)engage(stop,automatic);
+  }
+  function move(y,dy,pixels,side=0){
+    // Spend the very same gesture on moving the camera. No reverse
+    // transport, no inertial queue, and no extra notch at either end.
+    if(replay||dy<0||reduced){
+      drop();return y+dy;
+    }
+    if(!dy)return y;
+    if(held&&Math.abs(y-held.y)>.09)drop();
+    if(!held&&Math.abs(side)<.84){
+      const stop=list.find(s=>fresh(s.key)&&s.y>=y-1e-6&&s.y<=y+dy);
+      if(stop){engage(stop);return stop.y;}
+    }
+    if(!held)return y+dy;
+    // Coalesce high-rate trackpad events while preserving fractional motion.
+    const intent=Math.min(Math.abs(pixels)/86,3);
+    want=Math.min(want+intent,film+3.1,held.n);
+    return held.y;
+  }
+  function tick(dt,y){
+    if(!held||Math.abs(y-held.y)>.105)return;
+    const elapsed=clip(dt,0,.09);
+    const max=held.n/seconds[held.key]*elapsed;
+    if(replay){
+      film=Math.min(held.n,film+max);
+    }else{
+      const goal=Math.round(want),delta=goal-film;
+      if(delta<=0)return;
+      film=delta<.018?goal:film+Math.min(delta,max,delta*(1-Math.exp(-elapsed*19)));
+    }
+    if(film>=held.n)drop();
+  }
+  function read(){
+    return held?{key:held.key,n:held.n,frame:Math.round(film),p:film/held.n,y:held.y,target:replay?held.n:Math.round(want),replay}:null;
+  }
+  return {move,arm,clear:drop,skip,tick,read,fresh,
+    visits:()=>[...seen],reduce(value){reduced=value;drop()},get pinned(){return !!held}};
+}

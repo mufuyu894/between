@@ -1,0 +1,83 @@
+BETWEEN  /  Analog Media Tower  /  08.6
+
+Film, recordings, stills and gameplay from the artist's archive.
+Code, procedural details, labels and animation developed with OpenAI Codex.
+
+VCR and Tape, Boombox, CRT Television from vinish.dev
+https://vinish.dev/free-3d-models/retro-tech
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+Adapted scale, geometry, materials, controls and display surfaces. The deck
+and VHS were separated. Reel assemblies, shell details, inlays, labels,
+animated loading mechanisms and lighting were added.
+
+Cassette Player by Oday Abuzaeed, Poly Haven, CC0
+https://polyhaven.com/a/cassette_player
+Separate cassette with adapted textures, orientation and printed labels.
+Portable Cassette Player by Mateusz Sadek, Poly Haven, CC0
+https://polyhaven.com/a/portable_cassette_player
+Lid and tape animated for playback. Other CC0 device meshes from Mint
+and Poly Haven. The display case and cabinet variations include procedural geometry.
+
+Three.js, Kivvng lens and motion adaptations and Google Fonts licenses
+are in vendor/. Model credits are also available in the tape index.
+
+07.6 / NEW OBJECTS AND MUSIC
+After Checkout (54 s) and Windows Lit (64 s) are original scores for this site.
+Music programming and synthesis, models, mechanical animation and interaction
+code made with OpenAI Codex. No third-party recordings or samples in these scores.
+Hotel music direction informed by Rusty Lake Hotel's room-specific scoring.
+https://blog.rustylake.com/rusty-lake-hotel-music/
+https://victorbutzelaar.bandcamp.com/album/rusty-lake-hotel-soundtrack
+Gramophone based on a reference image provided for this project.
+The Wall paper insert uses three stills from the supplied film archive.
+
+08.0 / BILINGUAL EDITION
+The four original works are the creator's own. The Wall features other performers.
+The third-person footage of The Ear of the Blind Cane was filmed by another person.
+The separate Tape Speed exercise uses excerpts A and B from the existing gameplay recordings.
+It was built with OpenAI Codex for the website. This package does not contain the original Unity game.
+
+08.1 / WIDE VISION
+The 404 receiver, walnut cabinet, control rail and curved glass are a custom
+Three.js model made with OpenAI Codex. The receiver retains the original
+physical supports. The web preview includes neither the Unity source projects
+nor private testing folders or audio preparation files.
+
+08.6 / REPLAY
+The four deck keys are new Three.js geometry with procedural bilingual
+lettering. No external model, image, recording or typeface was added.
+The Wall's optional moving light is independent of the original film transfer.
+
+08.5 / BETWEEN • FOUR TRANSMISSIONS
+
+Horizontal glass traces follow the stereo peaks of the field recording.
+The 404 and Wall sequences use the same source plates and frames as 08.4.
+
+The opening card and the central CRT share one canvas. The new garment mesh,
+anatomical heartbeat, vegetated seams, and animated contours are procedural.
+Existing film, source images and recordings are credited below.
+
+The test card, cast iron pan, cotton shirt, umbrella, grass, insects, weather,
+monitor relay and acoustic traces were made for BETWEEN.
+Short cooking, rain, fabric, heartbeat and leaf sounds use Web Audio synthesis.
+
+Headphones / Screen buzz
+Bee Hive 3 by mmorast
+https://freesound.org/people/mmorast/sounds/192151/
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+The 2.8 s extract from the locally prepared Headphones game loop is mixed with
+a simulated receiver hum. The source copy's SoundCredit.txt identifies the
+recording. No endorsement by the field recordist is implied.
+
+404 Guestroom Rules / Alternate camera feeds
+The artist supplied H1, H2, H3, H4, H5三楼 and H54楼 for 08.3, retained in 08.5.
+These are web encodings of the six 民俗怪诞 backgrounds.
+The bedroom retains the existing H6.
+
+The Wall / Relay
+The handover uses the 96 exposures in the artist's existing contact print.
+
+The Ear of the Blind Cane / Echoes
+Ribbons follow peaks from each channel of the supplied field recording.
+
+No third-party animation or new music was imported for these passages.
