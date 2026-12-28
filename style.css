@@ -962,7 +962,7 @@ html:lang(zh) .tuned-arcade .ac-cover-text .ac-kicker{font-size:clamp(12px,1.02v
 
 /* Station 00. The small transport keys are shared by the calibration
    screen, the station strip and the guide. */
-#first-run{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#first-run{pointer-events:auto;cursor:pointer;touch-action:pinch-zoom}
 #channel-zero{display:none}
 #open-sound,#skip{position:fixed;z-index:4;bottom:max(19px,env(safe-area-inset-bottom));padding:12px 8px;border:0;background:none;color:#f5dfbc;font:700 12px/1.2 "Courier New",monospace,var(--cjk);letter-spacing:.13em;text-shadow:0 1px 4px #08090b}
 #skip{right:clamp(15px,2.1vw,36px)}

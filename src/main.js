@@ -466,7 +466,7 @@ async function start(){
     const blocked=press?.blocked||moved(e);
     press=null;
     if(blocked||e.button!==0||plane.panning)return;
-    if(broadcast.boot<1){music.toggle();return;}
+    if(broadcast.boot<1)return;
     if(entry?.live&&mode==='inside'&&!details.active){
       const sample=new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);
       const id=pick(sample,camera,optics.optics,faceUV);
