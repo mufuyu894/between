@@ -955,8 +955,60 @@ html:lang(zh) .tuned-arcade .ac-cover-text .ac-kicker{font-size:clamp(12px,1.02v
 #first-run{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none;z-index:2;background-color:#0d1219;color:#fbe1b8;font:14px monospace}
 #first-run[hidden],#back[hidden]{display:none}
 #tube-mask{position:absolute;top:50%;left:50%;width:min(98vw,151vh);aspect-ratio:1440/1096;transform:translate3d(-50%,-50%,0);transform-origin:50% 50%;will-change:transform,opacity}
-#test-card{display:block;width:100%;height:100%;border-radius:5% / 7%;mask-image:radial-gradient(ellipse 68% 68%,black 57%,transparent 100%);animation:receive 780ms cubic-bezier(.2,.67,.24,1) both}
+#test-card{display:block;width:100%;height:100%;border-radius:5% / 7%;mask-image:radial-gradient(ellipse 68% 68%,black 57%,transparent 100%)}
 #tube-mask:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(transparent 42%,#ffd69829 49%,#fff3ca15 50%,transparent 56%) no-repeat;background-size:100% 210%;mask-image:radial-gradient(ellipse closest-side,#000,transparent 145%);animation:synchronise 3.8s linear infinite}
-@keyframes receive{0%{clip-path:inset(49.93% 48%);filter:brightness(2.2)}24%{clip-path:inset(49.88% 3%)}65%{filter:brightness(1.17)}100%{clip-path:inset(0);filter:brightness(1)}}
 @keyframes synchronise{0%{background-position:0 110%}100%{background-position:0 -10%}}
 @media(prefers-reduced-motion:reduce){#test-card,#tube-mask:after{animation:none}#ident-replay{display:none}}
+
+/* Station 00. The small transport keys are shared by the calibration
+   screen, the station strip and the guide. */
+#first-run{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#channel-zero{display:none}
+#open-sound,#skip{position:fixed;z-index:4;bottom:max(19px,env(safe-area-inset-bottom));padding:12px 8px;border:0;background:none;color:#f5dfbc;font:700 12px/1.2 "Courier New",monospace,var(--cjk);letter-spacing:.13em;text-shadow:0 1px 4px #08090b}
+#skip{right:clamp(15px,2.1vw,36px)}
+#open-sound{left:clamp(15px,2.1vw,36px)}
+body:not(.starting) #open-sound,.starting #presets button,.starting .brand button{display:none}
+#open-sound:hover,#skip:hover{color:#ffbd77}
+button.station-sound,.receiver .readout button.station-sound{pointer-events:auto;display:inline-flex;justify-content:center;align-items:center;gap:8px;white-space:nowrap;border:0;background:none;padding:8px 4px;color:#f0d8ad;text-shadow:0 1px 4px #160d09,0 1px 9px #100b09;letter-spacing:.12em;font:700 11px/1.2 "Courier New",monospace;cursor:pointer;text-transform:uppercase}
+.station-sound i{display:block;width:9px;height:10px;background:currentColor;clip-path:polygon(4% 0,100% 50%,4% 100%)}
+.station-sound[aria-pressed=true] i{clip-path:none;background:linear-gradient(to right,currentColor 0 33%,transparent 33% 65%,currentColor 65% 100%)}
+.station-sound b{display:inline-flex;align-items:center;gap:2px;height:14px}
+.station-sound em{display:block;width:2px;height:3px;background:#dfbb7f;transform-origin:center}
+.station-sound em:nth-child(2n){height:6px}
+.station-sound em:nth-child(3){height:10px}
+.station-sound[aria-pressed=true] em{height:13px;transform:scaleY(var(--audio-feed,.4));transition:transform .10s ease-out;background:#ffb473}
+.station-sound:hover,.receiver .readout button.station-sound:hover{color:#ffb773}
+button.station-sound:focus-visible,#skip:focus-visible{outline:1px solid #ffc985;outline-offset:3px}
+.receiver .readout button.station-sound[hidden],button.station-sound[hidden]{display:none}
+.receiver .readout button.station-sound{margin-left:auto;color:inherit;font-size:inherit}
+.tuned-guide .readout:after{left:45%}
+@media(max-width:1120px){.tuned-guide .readout:after{display:none}}
+@media(max-width:740px){
+ #tower-sound{position:fixed;top:10px;right:15px}
+ #open-sound,#skip{bottom:max(9px,env(safe-area-inset-bottom));font-size:10px;min-height:44px}
+ .receiver .readout button.station-sound{margin:0 auto 0 0;font-size:10px;gap:4px}
+ .receiver .readout button.station-sound b{display:none}
+}
+@media(max-width:400px){#tower-sound b{display:none}#open-sound,#skip{padding-inline:0;letter-spacing:.055em}}
+@media(prefers-reduced-motion:reduce){.station-sound[aria-pressed=true] em{transform:none;transition:none}}
+
+.brand .station-sound i{border-radius:0;box-shadow:none}
+#leader-edges[hidden]{display:none}
+@media(max-aspect-ratio:10/11){
+ #tube-mask{width:114vw}
+ #test-card,#tube-mask:after{mask-image:linear-gradient(transparent 0%,#000 17%,#000 83%,transparent 100%)}
+ #leader-edges{position:absolute;width:100%;height:100%;opacity:var(--leader,1);pointer-events:none;mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent)}
+ #first-run:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--leader,1);
+  background:
+   radial-gradient(ellipse 80% 61% at center,transparent 35%,#0c121b55 68%,#080f16e3 94%),
+   repeating-linear-gradient(0deg,#0c18242e 0 1px,transparent 1px 2px),
+   radial-gradient(ellipse 98% 65% at center,#1b2733 43%,#111c28 84%);
+ }
+ #first-run:after{content:"";position:absolute;pointer-events:none;left:27%;right:27%;top:13%;bottom:13%;opacity:calc(var(--leader,1)*.64);
+  background:repeating-linear-gradient(90deg,#e6d2b7 0 1px,transparent 1px 4%) top / 100% 5px no-repeat,
+   repeating-linear-gradient(90deg,#e6d2b7 0 1px,transparent 1px 4%) bottom / 100% 5px no-repeat;
+  border-block:1px solid #ecdec775;
+ }
+}
+@media(max-aspect-ratio:10/11) and (min-aspect-ratio:3/4){#first-run:after{display:none}}
+@media(max-width:740px){.brand #tower-sound{min-height:40px;top:5px}.starting #open-sound{min-height:44px}}

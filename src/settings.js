@@ -34,7 +34,7 @@ export const inkPresets={'轻描':lightInk,'马克笔':markerInk,'浓墨':heavyI
 export const defaults = {
   outline:{enabled:1,...markerInk,hints:1},
   projector:{drag:1,coast:.55,sound:.45,spotlight:0},
-  show:{panorama:1,rate:1,bounce:1,gain:1,transmit:1,tempo:1,powerOn:1,bootTime:3.24,optics:1,curve:.052,fringe:.87},
+  show:{panorama:1,rate:1,bounce:1,gain:1,transmit:1,tempo:1,powerOn:1,bootTime:5.95,optics:1,curve:.052,fringe:.87},
   browse:{glide:1,grab:1,flight:1,range:.68,horizontal:1,navSpeed:1.57,minTime:.44,maxTime:1.62,ease:.68,settle:.1},
   camera:{x:-.02,y:.08,z:4.86,yaw:1.5,pitch:-1.5,fov:41,travel:5.3,scroll:2800,speed:1,damping:6.5,parallax:.80},
   light:{backdrop:1,ambient:.54,key:4.32,rim:.85,practical:1.08,exposure:1.00},
@@ -50,7 +50,7 @@ const fields={
     hints:[0,1,1],tagScale:[.7,1.6,.01]
   },
   projector:{drag:[.35,2,.01],coast:[0,1,.01],sound:[0,1,.01],spotlight:[0,1,.01]},
-  show:{panorama:[0,1,1],rate:[0,2,.05],bounce:[0,1,1],gain:[0,2.5,.05],transmit:[0,1,1],tempo:[.5,2.2,.05],powerOn:[0,1,1],bootTime:[1,4,.01],optics:[0,1,1],curve:[0,.11,.001],fringe:[0,2,.05]},
+  show:{panorama:[0,1,1],rate:[0,2,.05],bounce:[0,1,1],gain:[0,2.5,.05],transmit:[0,1,1],tempo:[.5,2.2,.05],powerOn:[0,1,1],bootTime:[1,9,.01],optics:[0,1,1],curve:[0,.11,.001],fringe:[0,2,.05]},
   browse:{glide:[.4,1.8,.02],grab:[.5,1.5,.01],flight:[.65,1.38,.01],range:[0,1.15,.01],horizontal:[.1,2,.01],navSpeed:[.5,3,.01],minTime:[.2,.8,.01],maxTime:[.82,4,.01],ease:[0,1,.01],settle:[0,.4,.01]},
   camera:{x:[-1,1,.01],y:[-1,1,.01],z:[2.6,6,.01],yaw:[-15,15,.1],pitch:[-12,12,.1],fov:[28,62,.5],travel:[2,6,.05],scroll:[1500,5100,25],speed:[.65,1.5,.01],damping:[2,16,.1],parallax:[0,1.4,.01]},
   light:{backdrop:[0,1,.01],ambient:[0,2,.01],key:[0,7,.05],rim:[0,4,.05],practical:[0,5,.05],exposure:[.35,1.7,.01]},
@@ -60,7 +60,7 @@ const fields={
 };
 const names={outline:'悬停轮廓 / Hover',projector:'放映机 / THE WALL',show:'On air / Phase 06.5',browse:'Browse / navigation',camera:'Camera & response', light:'Lighting', signal:'CRT signal', lens:'Post-processing', enter:'Screen entry'};
 const pref='resolution.analog-tower.preferences.';
-const key=pref+'086';
+const key=pref+'087';
 const previous=['078','077','076','075','074','065','064'];
 const copyDefaults=()=>JSON.parse(JSON.stringify(defaults));
 
@@ -100,7 +100,12 @@ export function getSettings(){
   const settings=copyDefaults();
   if(applySettings(settings,readKey(key)))return settings;
   // Borrow an earlier setup, and only write the current edition's key.
-  if(applySettings(settings,readKey(pref+'085')))return settings;
+  for(const v of ['086','085']){
+    if(applySettings(settings,readKey(pref+v))){
+      if(settings.show.bootTime===3.24)settings.show.bootTime=defaults.show.bootTime;
+      return settings;
+    }
+  }
   if(applySettings(settings,readKey(pref+'084')))return settings;
   if(applySettings(settings,readKey(pref+'083')))return settings;
   if(applySettings(settings,readKey(pref+'082')))return settings;
@@ -270,7 +275,7 @@ export function connectTuner(settings,onChange,deviceControls){
           return;
         }
         Object.assign(settings.outline,old);inputs.forEach(refresh=>refresh());
-        onChange('outline');message.textContent='已载入旧轮廓。保存后只会影响 08.6。';
+        onChange('outline');message.textContent='已载入旧轮廓。保存后只会影响 08.7。';
       };
       buttons.append(restore);
       details.append(buttons,message);

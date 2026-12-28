@@ -155,12 +155,13 @@ export function createScore({plane,devices,scene,camera,settings,practical,broad
     traces(cue.z,travel,reliefAge);
   }
   return {rail,frame,stop,replay,buttons:keys.buttons,
-    interrupt(){if(autoWall)stop()},
+    get relayActive(){return autoWall},interrupt(){if(autoWall)stop()},
     cue,steps,beam:prints.signal,gel:prints.gel,get depth(){return camera.position.z},
     reduce(value){reduced=value;foley.reduce(value);if(reduced){stop();gate=0;}},
     get rain(){return foley.rain},
     get travel(){return travel},
     hit:(id,p,camera,lens)=>ready?(keys.hit(id,p)??foley.hit(id,p,camera,lens)):null,
+    silenceFoley(){foley.silence();soloAt=null;},
     play(d){stop();soloAt=plane.pos.y;foley.play(d)},
     inspect:()=>({hold:held,autoWall,wallOn,wallAge,spool,gate,coverage,visibleThreshold,hotelRest,
       keys:keys.inspect(),seen:plane.shuttle.visits(),

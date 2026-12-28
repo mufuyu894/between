@@ -21,17 +21,40 @@ export function roomPosition(progress){
 
 const clip=(n,a,b)=>Math.min(b,Math.max(a,n));
 
+// Measure real travel BEFORE the notched wheel is scaled to the film.
+// A single packet (including a coalesced fling) or a trackpad's rebound
+// cannot end a take. No checks or latency on the free rail.
+export function makeBrake(){
+  let last=-Infinity,dir=0,travel=0,finger=false,peak=0;
+  function reset(){last=-Infinity;travel=dir=peak=0;}
+  function push(px,now=performance.now(),touch=false){
+    if(!Number.isFinite(px)||Math.abs(px)<.35)return false;
+    if(touch!==finger||now-last>380||now<last||dir!==Math.sign(px))reset();
+    const distance=Math.abs(px),gap=now-last;
+    last=now;finger=touch;dir=Math.sign(px);
+    // A single trackpad flick can produce many shrinking packets. Do not
+    // treat its inertial tail as a second pull, even if the sum is large.
+    if(!touch&&gap<48&&distance<peak*.78){peak=distance;travel=0;return false;}
+    peak=gap<48?Math.max(peak,distance):distance;
+    // Touch uses the actual finger displacement and resets on lift.
+    travel+=touch?distance:Math.min(108,distance);
+    if(travel<(touch?62:196))return false;
+    reset();return true;
+  }
+  return {reset,push};
+}
+
 export function makeShuttle(stations,order,reduced){
   const list=order.filter(key=>Object.hasOwn(frames,key)).map(key=>({key,y:stations[key].y,n:frames[key]})).sort((a,b)=>a.y-b.y);
   // One visit belongs to this open document. Neither a camera flight nor
   // returning to the top resets it. An upward pass never books a visit.
-  const seen=new Set();
+  const seen=new Set(),brake=makeBrake();
   let held=null,want=0,film=0,replay=false;
-  function drop(){held=null;want=film=0;replay=false;}
+  function drop(){brake.reset();held=null;want=film=0;replay=false;}
   function skip(){const active=!!held;drop();return active;}
   function fresh(key){return !seen.has(key);}
   function engage(stop,automatic=false){
-    seen.add(stop.key);
+    brake.reset();seen.add(stop.key);
     held=stop;replay=automatic;film=want=0;
   }
   function arm(key,automatic=false){
@@ -40,14 +63,14 @@ export function makeShuttle(stations,order,reduced){
     const stop=list.find(s=>s.key===key);
     if(stop)engage(stop,automatic);
   }
-  function move(y,dy,pixels,side=0){
-    // Spend the very same gesture on moving the camera. No reverse
-    // transport, no inertial queue, and no extra notch at either end.
-    if(replay||dy<0||reduced){
-      drop();return y+dy;
-    }
+  function move(y,dy,pixels,side=0,input){
     if(!dy)return y;
     if(held&&Math.abs(y-held.y)>.09)drop();
+    if(replay||dy<0||reduced){
+      if(held&&!input?.direct&&!brake.push(input?.raw??pixels,input?.time,input?.touch))return held.y;
+      drop();return y+dy;
+    }
+    if(Math.abs(input?.raw??pixels)>.35)brake.reset();
     if(!held&&Math.abs(side)<.84){
       const stop=list.find(s=>fresh(s.key)&&s.y>=y-1e-6&&s.y<=y+dy);
       if(stop){engage(stop);return stop.y;}
@@ -74,6 +97,6 @@ export function makeShuttle(stations,order,reduced){
   function read(){
     return held?{key:held.key,n:held.n,frame:Math.round(film),p:film/held.n,y:held.y,target:replay?held.n:Math.round(want),replay}:null;
   }
-  return {move,arm,clear:drop,skip,tick,read,fresh,
+  return {move,arm,release:brake.reset,clear:drop,skip,tick,read,fresh,
     visits:()=>[...seen],reduce(value){reduced=value;drop()},get pinned(){return !!held}};
 }

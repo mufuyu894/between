@@ -257,7 +257,8 @@ const signs={
 function graphic(style,renderer,reuse){
   if(style==='ident'){
     if(reuse)return reuse;
-    const ident=new T.CanvasTexture(document.getElementById('test-card'));
+    const ident=new T.CanvasTexture(window.stationIdent.tube);
+    window.stationIdent.attach(ident);
     ident.colorSpace=T.SRGBColorSpace;
     ident.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
     return ident;

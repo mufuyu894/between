@@ -126,7 +126,7 @@ async function start(){
   let inspector;
   const plane=createPlane(canvas,settings,reduced,{
     ready:()=>mode==='tower'&&!overlayIsOpen&&broadcast.boot>=1,
-    clear:clearPoint,onMove(){inspector?.clearOffset();score.interrupt();},
+    clear:clearPoint,playing:()=>score.relayActive,onMove(){inspector?.clearOffset();score.interrupt();},
     onTrip(){score.stop();broadcast.cancel();clearPoint();hovered=null;}
   });
   const score=createScore({plane,devices,scene,camera,settings,practical,broadcast,reduced,lens:optics.optics});
@@ -137,7 +137,11 @@ async function start(){
     const key=hovered?.config.replay??plane.inspect().station;
     if(order.includes(key)){e.preventDefault();score.replay(key);}
   });
+  const music=window.channelZero,deck=devices.get('play-deck');
   const again=select('ident-replay');
+  music.bind(()=>{local.silence();score.silenceFoley()},active=>{
+    if(deck&&local.isActive(deck)!==active)local.activate(deck);
+  });
   again.hidden=reduced||!settings.show.powerOn;
   function syncMotion(){
     if(reduced===motionPreference.matches)return;
@@ -149,10 +153,10 @@ async function start(){
   motionPreference.addEventListener('change',syncMotion);
   again.onclick=()=>{
     if(mode!=='tower'||plane.busy||overlayIsOpen||plane.dragging)return;
-    score.stop();plane.reset();clearPoint();optics.reset();broadcast.begin();again.blur();
+    score.stop();plane.reset();clearPoint();optics.reset();music.play(true);broadcast.begin();again.blur();
   };
   let pendingStation=null;
-  // Let a new wheel motion or click interrupt the trip without opening a file.
+  // Let an intentional wheel gesture interrupt the trip without opening a file.
   function visit(key,open){
     plane.travel(key,open?()=>requestAnimationFrame(()=>{
       if(mode==='tower'&&plane.inspect().settled&&!plane.busy)activate(devices.get(programmes[key].main));
@@ -170,7 +174,8 @@ async function start(){
     const zone=select('send').dataset.route;
     if(zone)activate(devices.get(zone==='start'?'under-404-radio':'echo-base'));
   };
-  function lockView(keepRecord=false){
+  function lockView(keepRecord=false,guide=false){
+    if(!guide)music.pause();
     local.silence(keepRecord);lastFocus=document.activeElement;
     lockedView={pan:plane.lock(),camera:camera.position.clone(),orientation:camera.quaternion.clone(),fov:camera.fov};
     pointer.set(-3,-3);
@@ -294,7 +299,7 @@ async function start(){
   function activate(device){
     if(mode!=='tower'||overlayIsOpen||!available(device)||plane.dragging||plane.busy||broadcast.boot<1)return;
     if(device.config.replay){score.replay(device.config.replay);return;}
-    if(device.config.exchange){score.play(device);return;}
+    if(device.config.exchange){music.pause();score.play(device);return;}
     score.stop();
     if(device.config.projector&&projector.signalled()){projector.step();return;}
     if(device.config.type==='inspect'){
@@ -311,7 +316,11 @@ async function start(){
     if(cfg.route&&cfg.type==='action'){broadcast.trigger(cfg.route);return;}
     if(cfg.type==='channel'||cfg.type==='screen-enter')broadcast.cancel();
     if(cfg.type==='channel'){local.switchChannel(device);return;}
-    if(cfg.type==='action'){local.activate(device);return;}
+    if(cfg.type==='action'){
+      if(device===deck){music.toggle();return;}
+      if(cfg.sound)music.pause();
+      local.activate(device);return;
+    }
     if(cfg.type==='overlay'){
       const content=contents[cfg.target]??contents['guestroom-record'];
       lockView();overlayIsOpen=true;activeOverlay=device.id;hovered=null;
@@ -321,7 +330,8 @@ async function start(){
     const watch=cfg.type==='close-up'||cfg.onGlass;
     if((!watch&&cfg.type!=='screen-enter')||!device.screen)return;
     broadcast.cancel();
-    lockView();
+    lockView(false,device===primary);
+    if(device===primary)music.play();
     const content=watch?{}:contents[cfg.target]??contents['field-01'];
     if(content.module){
       // Fetch only the still needed for the selected receiver, during the push.
@@ -430,7 +440,9 @@ async function start(){
   canvas.addEventListener('pointerdown',e=>{
     if(mode==='object'||e.button!==0)return;
     press={id:e.pointerId,x:e.clientX,y:e.clientY,blocked:plane.panning};
-    plane.interrupt();
+    // A finger landing during a camera move is not a request to cancel it.
+    // Let the same travel brake as the wheel decide after actual displacement.
+    if(e.pointerType!=='touch')plane.interrupt();
   });
   // Drag the comparison line on the CRT itself, using the same lens correction as picking.
   function compareAt(e){
@@ -454,7 +466,7 @@ async function start(){
     const blocked=press?.blocked||moved(e);
     press=null;
     if(blocked||e.button!==0||plane.panning)return;
-    if(broadcast.boot<1){broadcast.end();return;}
+    if(broadcast.boot<1){music.toggle();return;}
     if(entry?.live&&mode==='inside'&&!details.active){
       const sample=new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);
       const id=pick(sample,camera,optics.optics,faceUV);
@@ -545,6 +557,8 @@ async function start(){
     const closest=nearest();
     hovered=projector.dragging?projector.device:available(closest)?closest:null;
     broadcast.prepare(showStep,time,camera);
+    const volume=music.level;
+    window.stationIdent.sync(primary.cabinet.visible&&mode==='tower'&&!overlayIsOpen,reduced,volume);
     const focused=!plane.panning&&broadcast.boot===1&&mode==='tower'&&!overlayIsOpen&&tune.matches(':focus-visible')&&available(primary)?primary:null;
     const tube=hovered?.screen?hovered:focused;
     const sample=previewOutline(mode==='tower'&&!overlayIsOpen&&!plane.panning&&broadcast.boot===1);
@@ -587,6 +601,7 @@ async function start(){
     ident(broadcast.boot,camera);
   }
   window.analogDiagnostics={
+    music:()=>music.state(),ident:()=>window.stationIdent.inspect(),
     replay(){if(mode==='tower'&&!plane.busy&&!overlayIsOpen&&!plane.dragging){plane.reset();clearPoint();optics.reset();return broadcast.begin()}return false;},
     score:()=>({...score.inspect(),reduced,motionPreference:motionPreference.matches}),plates:()=>plates.inspect(),stations,
     projector:()=>projector.inspect(),

@@ -3,7 +3,7 @@ import {chinese} from './zh.js';
 import {stations,atDepth,endDepth} from './stack-layout.js';
 import {order,programmes,numberOf} from './content/catalog.js';
 import {framing} from './framing.js';
-import {makeShuttle} from './shuttle.js';
+import {makeShuttle,makeBrake} from './shuttle.js';
 // Pan.x measures displacement from the local optical centre.
 const clip=(a,l,h)=>Math.min(h,Math.max(l,a));
 const blend=(a,b,t)=>a+(b-a)*t;
@@ -12,6 +12,7 @@ const ease=t=>t*t*t*(10+t*(6*t-15));
 
 export function createPlane(canvas,settings,reduced,api){
   const pos={x:0,y:0}, target={...pos};
+  const travelBrake=makeBrake();
   const shuttle=makeShuttle(stations,order,reduced);
   const bounds={left:0,right:0,top:0,bottom:endDepth??stations.about.y+1.94};
   let auto=null,drag=null,source='rest',hold=false,location='home';
@@ -65,17 +66,27 @@ export function createPlane(canvas,settings,reduced,api){
     if(!Object.hasOwn(stations,key)||drag||locked||!api.ready())return;
     api.onMove?.();show(false);const to=limit(destination(key));
     const length=distance(pos,to);
-    api.onTrip();shuttle.clear();
+    api.onTrip();shuttle.clear();travelBrake.reset();
     hold=false;
     if(near(pos,to)){moveTo(to);shuttle.arm(key,replay);hud();arrive?.();return;}
     auto={key,arrive,replay,from:{...pos},to,age:0,length};
     Object.assign(target,to);settled=false;source='flight';
   }
-  function nudge(dx,dy,kind,pixels=dy/units()){
-    api.onMove?.();show(false);interrupt();
-    if(kind==='grab'&&!drag?.finger)shuttle.skip();
-    // Free two-axis exploration remains possible with a mouse drag.
-    target.y=kind==='grab'&&!drag?.finger?target.y+dy:shuttle.move(target.y,dy,pixels,target.x);
+  function nudge(dx,dy,kind,pixels=dy/units(),input={}){
+    // Preserve navigation and the physical replay key during their approach,
+    // and protect the optional Wall switch even when the rail is free.
+    const freeGrab=kind==='grab'&&!drag?.finger;
+    const approaching=auto&&(auto.replay||(!reduced&&order.includes(auto.key)&&shuttle.fresh(auto.key)));
+    if(!freeGrab&&!input.direct&&(approaching||api.playing?.())){
+      if(!travelBrake.push(input.raw??pixels,input.time,input.touch))return;
+    }else travelBrake.reset();
+    if(freeGrab)shuttle.skip();
+    if(auto)interrupt();
+    const was=shuttle.pinned;
+    const next=freeGrab?target.y+dy:shuttle.move(target.y,dy,pixels,target.x,input);
+    if(was&&shuttle.pinned&&!input.direct&&(dy<0||shuttle.read().replay))return;
+    api.onMove?.();show(false);
+    target.y=next;
     if(shuttle.pinned&&dy&&kind!=='grab')api.clear(false);
     if(!shuttle.pinned||Math.abs(dx)>Math.abs(dy))target.x+=dx*settings.browse.horizontal;
     limit(target);
@@ -101,15 +112,16 @@ export function createPlane(canvas,settings,reduced,api){
     const fine=mode===0&&(!!dx&&!!dy||Math.max(Math.abs(dx),Math.abs(dy))<65||
                            !Number.isInteger(dx)||!Number.isInteger(dy));
     const px=dy*k;
-    nudge(dx*scale,dy*scale,fine?'pad':'wheel',!fine&&Math.abs(px)<=134?Math.sign(px)*86:px);
+    nudge(dx*scale,dy*scale,fine?'pad':'wheel',!fine&&Math.abs(px)<=134?Math.sign(px)*86:px,{raw:px,time:e.timeStamp});
   }
   function press(e){
     const finger=e.pointerType==='touch';
     if((finger ? !e.isPrimary : e.button!==1)||e.ctrlKey||e.metaKey)return;
     if(locked||drag||!api.ready())return;
     if(!finger)e.preventDefault();
-    interrupt();
-    if(!shuttle.pinned)Object.assign(target,pos);
+    if(!finger)interrupt();
+    shuttle.release();travelBrake.reset();
+    if(!shuttle.pinned&&!auto)Object.assign(target,pos);
     hold=true;api.clear(false);
     drag={finger,moved:!finger,id:e.pointerId,x:e.clientX,y:e.clientY,factor:units()*settings.browse.grab};
     try{canvas.setPointerCapture(e.pointerId);}catch{}
@@ -122,11 +134,11 @@ export function createPlane(canvas,settings,reduced,api){
     const dx=drag.x-e.clientX,dy=drag.y-e.clientY;
     if(!drag.moved&&Math.hypot(dx,dy)<6)return;
     drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;
-    nudge(dx*drag.factor,dy*drag.factor,'grab');
+    nudge(dx*drag.factor,dy*drag.factor,'grab',undefined,{raw:dy,touch:drag.finger,time:e.timeStamp});
   }
   function release(e){
     if(!drag||e.pointerId!=null&&drag.id!==e.pointerId)return;
-    const {id}=drag;drag=null;
+    const {id}=drag;drag=null;shuttle.release();travelBrake.reset();
     if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
     canvas.classList.remove('grabbing');hud();
   }
@@ -144,7 +156,7 @@ export function createPlane(canvas,settings,reduced,api){
     const delta={ArrowUp:[0,-step],ArrowDown:[0,step],ArrowLeft:[-step,0],ArrowRight:[step,0],
         PageUp:[0,-units()*innerHeight*.8],PageDown:[0,units()*innerHeight*.8]}[e.key];
     if(!delta)return;
-    e.preventDefault();nudge(...delta,'wheel',e.key.startsWith('Arrow')?86:238);
+    e.preventDefault();nudge(...delta,'wheel',e.key.startsWith('Arrow')?86:238,{direct:true});
   });
   for(const b of nav)b.onclick=()=>travel(b.dataset.go);
   function hud(){

@@ -28,7 +28,8 @@ export function createDetails(close,go){
   signal.setAttribute('aria-pressed',String(!dialog.classList.contains('sharp-signal')));
   signal.setAttribute('aria-label','Low definition display');
   signal.title='Switch image clarity';
-  header.append(serial,forward,signal,switchButton(),back);
+  const music=window.channelZero.wire(button('',null,'guide-sound'));
+  header.append(serial,forward,music,signal,switchButton(),back);
   const root=el('div','programme');root.tabIndex=0;
   const noise=el('canvas');noise.width=noise.height=128;
   const ctx=noise.getContext('2d'),pixels=ctx.createImageData(128,128);
@@ -53,6 +54,7 @@ export function createDetails(close,go){
       document.body.classList.add('in-module');
       serial.textContent=(content.tag||'TEST FEED')+'    /    CH '+channel+'    /    '+content.type;
       dialog.classList.toggle('tuned-guide',content.module==='index');
+      music.hidden=content.module!=='index';
       const game=content.module==='arcade';
       const position=order.indexOf(key);
       forward.hidden=position<0;

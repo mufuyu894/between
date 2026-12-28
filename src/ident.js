@@ -6,16 +6,16 @@ const ease=t=>{t=Math.min(1,Math.max(0,t));return t*t*t*(10+t*(6*t-15))};
 export function makeIdent(layer,screen){
   const face=layer.querySelector('#tube-mask');
   const ctr=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),rotation=new T.Quaternion();
-  let width=0,height=0;
-  function measure(){width=face.offsetWidth;height=face.offsetHeight;}
+  let width=0,height=0,viewWidth=0,viewHeight=0;
+  function measure(){width=face.offsetWidth;height=face.offsetHeight;viewWidth=innerWidth;viewHeight=innerHeight;}
   return (phase,camera)=>{
     if(phase>=1){
       if(!layer.hidden){layer.hidden=true;width=0;}
       return;
     }
     layer.hidden=false;
-    if(!width||Math.abs(width-Math.min(.98*innerWidth,1.51*innerHeight))>2)measure();
-    const t=ease((phase-.125)/.77),fade=ease((phase-.815)/.174);
+    if(!width||viewWidth!==innerWidth||viewHeight!==innerHeight)measure();
+    const t=ease((phase-.69)/.275),fade=ease((phase-.907)/.087);
     const w=innerWidth*.5,h=innerHeight*.5;
     screen.hook.getWorldPosition(ctr);screen.panel.getWorldQuaternion(rotation);
     u.set(screen.width*.5,0,0).applyQuaternion(rotation).add(ctr).project(camera);
@@ -26,6 +26,7 @@ export function makeIdent(layer,screen){
     const x=ctr.x*w*t,y=-ctr.y*h*t;
     face.style.transform='translate3d(-50%,-50%,0) matrix('+[ax,ay,bx,by,x,y].join(',')+')';
     face.style.opacity=1-fade;
-    layer.style.backgroundColor='rgba(13,18,25,'+(1-ease((phase-.405)/.485))+')';
+    layer.style.setProperty('--leader',1-ease((phase-.695)/.17));
+    layer.style.backgroundColor='rgba(13,18,25,'+(1-ease((phase-.765)/.194))+')';
   };
 }

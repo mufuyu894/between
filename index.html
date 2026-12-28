@@ -11,9 +11,9 @@
 <link rel="stylesheet" href="./style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.js","lab-marker-kernel":"./src/marker-kernel.js"}}</script>
 </head>
-<body>
+<body class="starting">
 <canvas id="scene" aria-label="BETWEEN. Analog Media Tower. Scroll down to browse. Use two fingers, arrow keys or middle drag to look around. Shift and wheel for horizontal movement."></canvas>
-<header class="brand"><i></i><span>BETWEEN</span><span class="edition">/ ANALOG MEDIA TOWER</span><button id="ident-replay" type="button" aria-label="Replay opening" title="Replay opening">↻</button></header>
+<header class="brand"><i></i><span>BETWEEN</span><span class="edition">/ ANALOG MEDIA TOWER</span><button id="ident-replay" type="button" aria-label="Replay opening" title="Replay opening">↻</button><button type="button" id="tower-sound" data-native></button></header>
 <div class="rail" aria-hidden="true"><span id="channel">00</span><div id="progress"><i></i></div><span>05</span></div>
 <nav id="presets" aria-label="Portfolio">
   <button data-go="home">Home</button>
@@ -22,6 +22,8 @@
   </div>
   <button data-go="about">Tape index</button>
 </nav>
+<audio id="channel-zero" preload="none" loop src="./public/assets/content/records/channel-zero.mp3"></audio>
+<button type="button" id="open-sound" data-native></button>
 <button type="button" id="skip" hidden>Skip warm-up &nbsp; Esc</button>
 <footer class="controls">
   <div class="station-controls">
@@ -35,76 +37,7 @@
 <section id="first-run" role="status" aria-label="BETWEEN">
   <div id="tube-mask"><canvas id="test-card" width="1440" height="1096" aria-hidden="true"></canvas></div>
 </section>
-<script>
-// This is both the very first paint and the actual station-zero screen.
-// Draw it before the heavier Three.js graph, including in the offline file.
-(()=>{
-  const canvas=document.getElementById('test-card'),ctx=canvas.getContext('2d',{alpha:false});
-  const ink=document.createElement('canvas');ink.width=1440;ink.height=1096;
-  const c=ink.getContext('2d');
-  c.translate(720,548);
-  const line=(x,y,xx,yy)=>{c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke()};
-  const arc=(r,from,to)=>{c.beginPath();c.arc(0,0,r,from,to);c.stroke()};
-  const text=(s,y,f,color='#f5dfbc')=>{c.fillStyle=color;c.font=f;c.textAlign='center';c.textBaseline='middle';c.fillText(s,0,y)};
-  // Bow the reticle toward the four corners of the tube.
-  const curve=(a,b,d,e)=>{
-    c.beginPath();
-    for(let i=0;i<=40;i++){
-      const x=a+(d-a)*i/40,y=b+(e-b)*i/40;
-      const barrel=1-.000000066*(x*x+y*y);
-      c.lineTo(x*barrel,y*barrel);
-    }
-    c.stroke();
-  };
-  c.lineWidth=2.1;c.strokeStyle='#efdfbe76';
-  for(let i=-12;i<=12;i++)curve(i*58,-470,i*58,470);
-  for(let i=-8;i<=8;i++)curve(-715,i*58,715,i*58);
-  c.shadowColor='#ffe8c44a';c.shadowBlur=6;
-  c.lineWidth=3.15;c.strokeStyle='#efdec4dd';
-  for(const sign of [0,Math.PI]){arc(328,.36+sign,Math.PI-.36+sign);arc(336,.36+sign,Math.PI-.36+sign)}
-  for(let i=0;i<120;i++){
-    if(Math.abs(Math.sin(Math.PI*i/60))<.36)continue;
-    c.save();c.rotate(Math.PI*i/60);line(301,0,i%5?308:324,0);c.restore();
-  }
-  for(const x of [-574,574]){
-    for(const y of [-256,256]){line(x-22,y,x+22,y);line(x,y-22,x,y+22)}
-    for(let k=-5;k<=5;k++)line(x-11,k*14,x+11,k*14);
-  }
-  line(-546,-123,546,-123);line(-546,123,546,123);
-  const inks=['#eec781','#d38455','#b64937','#8f5361','#70728c','#77a0a0','#a6b59a'];
-  c.save();c.transform(1,0,-.316,1,-64,0);
-  inks.forEach((col,i)=>{c.fillStyle=col;c.fillRect(-145+i*42,-222,40,57)});
-  c.restore();
-  text('C H    0 0',-262,'bold 22px monospace');
-  c.save();
-  c.font='900 212px Georgia,serif';
-  const width=c.measureText('BETWEEN').width;
-  c.scale(1036/width,1);
-  c.shadowColor='#fce7af70';c.shadowBlur=17;text('BETWEEN',11,c.font);
-  c.restore();
-  text('A N A L O G   /   M E D I A   T O W E R',176,'bold 22px monospace');
-  c.strokeStyle='#f4d5a0';c.lineWidth=2;
-  for(let n=-24;n<=24;n++){
-    const h=3+Math.pow(Math.cos(n*.39),4)*23*Math.exp(-.004*n*n);
-    line(n*6,238-h,n*6,238+h);
-  }
-
-  const ground=ctx.createRadialGradient(720,500,30,720,530,871);
-  ground.addColorStop(0,'#303440');ground.addColorStop(.65,'#1b2733');ground.addColorStop(1,'#080f16');
-  ctx.fillStyle=ground;ctx.fillRect(0,0,1440,1096);
-  // A pair of misregistered colour guns, not three words layered on top.
-  const original=document.createElement('canvas');original.width=1440;original.height=1096;
-  original.getContext('2d').drawImage(ink,0,0);
-  ctx.globalCompositeOperation='lighter';
-  for(const [colour,dx] of [['#d51f13',3.2],['#056e70',-3.1],['#00a9a3',-1.1]]){
-    c.globalCompositeOperation='source-in';c.fillStyle=colour;c.fillRect(-720,-548,1440,1096);
-    ctx.drawImage(ink,dx,0);
-  }
-  ctx.globalCompositeOperation='source-over';
-  ctx.globalAlpha=.79;
-  ctx.drawImage(original,0,0);ctx.globalAlpha=1;
-  ctx.fillStyle='#06080c29';for(let y=0;y<1096;y+=4)ctx.fillRect(0,y,1440,1.4);
-})();
-</script>
+<script src="./src/channel-zero.js"></script>
+<script src="./src/station-ident.js"></script>
 <script type="module" src="./src/main.js"></script>
 </body></html>

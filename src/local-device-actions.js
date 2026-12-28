@@ -278,19 +278,22 @@ export function createLocalDeviceActions(signals,reduced,devices,createFeed){
     },
     needleOffset(device){
       const state=running.get(device),source=meterSources.get(device);
-      const swing=source?.state.level?source.state.level*source.travel*(.6+.4*Math.sin(this.time*8.2)):0;
+      const pulse=source?.state===running.get(devices.get('play-deck'))&&window.channelZero?.active
+        ?.16+.94*window.channelZero.level:.6+.4*Math.sin(this.time*8.2);
+      const swing=source?.state.level?source.state.level*source.travel*pulse:0;
       if(!state||state.preset!=='needle')return Math.max(swing,(device.pulse??0)*.55);
       return Math.max(swing,reduced?state.spring.target:state.spring.value);
     },
     isActive(device){return Boolean(running.get(device)?.active);},
     state(device){
       const feed=transports.get(device)?.feed;
+      const theme=device.id==='play-deck'&&window.channelZero?.active?window.channelZero.state():null;
       return {machine:machineReadout(device.motion),...(device.record?{
           record:device.config.record,spindle:device.record.root.getObjectByName('Platter').rotation.y,
           arm:device.record.root.getObjectByName('Pickup assembly').rotation.y}:{}),visible:device.cabinet.visible,channel:device.currentChannel,switching:channels.has(device),active:Boolean(running.get(device)?.active),
         lamp:device.lamps[0]?.material.emissiveIntensity??null,angle:device.needle?.rotation.z??null,
         dial:device.dial?running.get(device)?.spring.value??0:null,trace:device.screen?.panel.material.uniforms.traceRate.value??null,
-        counter:device.counter?.tick??null,audio:audio.owner===device.id,audioTime:audio.owner===device.id?audio.time:null,rms:audio.owner===device.id?energy:null,
+        counter:device.counter?.tick??null,audio:theme?theme.playing:audio.owner===device.id,audioTime:theme?theme.clock:audio.owner===device.id?audio.time:null,rms:theme?theme.level:audio.owner===device.id?energy:null,
         transport:feed?{paused:feed.paused,time:feed.time,ready:feed.ready,frame:feed.index}:null};
     },
   };

@@ -1,3 +1,4 @@
+import {makeBrake} from './shuttle.js';
 import {tr} from './locale.js';
 import {stations} from './stack-layout.js';
 import {filmPrint} from './content/catalog.js';
@@ -26,11 +27,11 @@ const routes={
     ['relay-vu',2.18],['echo-index',2.4],['echo-master',2.92]
   ],
 };
-const introKey='between.08.6.ignition';
 export function createBroadcast(scene,devices,settings,reduced,replay){
   const film=aftertide(),echo=createEchoPrint(),bounce=createBounce(scene);
   const tubes=[],machines=[],routeMap=new Map();
-  let slot=null,age=0,boot=1,first=true,elapsed=0,lastPulse=[];
+  let slot=null,age=0,boot=1,first=true,lastPulse=[];
+  const title=window.stationIdent,brake=makeBrake();
   const skip=document.getElementById('skip'),send=document.getElementById('send');
   const enabled=()=>!!settings.show.transmit;
   for(const d of devices.values()){
@@ -55,20 +56,24 @@ export function createBroadcast(scene,devices,settings,reduced,replay){
     boot=f;skip.hidden=f===1;document.body.classList.toggle('starting',f<1);
   }
   function end(){
-    setBoot(1);
-    try{sessionStorage.setItem(introKey,'1')}catch{}
+    title.end();brake.reset();setBoot(1);
+    title.remember();
   }
-  let shortStart=false;
   function begin(short=false){
-    if(reduced||!settings.show.powerOn)return false;
-    shortStart=short===true;
-    slot=null;elapsed=0;first=true;setBoot(0);return true;
+    const off=reduced||!settings.show.powerOn;
+    const p=title.begin(short===true,settings.show.bootTime,off);
+    brake.reset();
+    if(p===1){end();return false}
+    slot=null;first=true;setBoot(p);return true;
   }
-  let seen=false;
-  try{seen=sessionStorage.getItem(introKey)==='1'}catch{}
-  begin(seen&&!replay);
+  begin(title.seen&&!replay);
   skip.onclick=end;
-  window.addEventListener('wheel',()=>{if(boot<1)end();},{passive:true});
+  window.addEventListener('wheel',e=>{
+    if(boot===1||e.ctrlKey||e.metaKey||e.defaultPrevented||e.target.closest?.('#tuner,dialog'))return;
+    if(e.cancelable)e.preventDefault();
+    const distance=e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?innerHeight*.87:1);
+    if(brake.push(distance,e.timeStamp))end();
+  },{passive:false});
   window.addEventListener('keydown',e=>{if(boot<1&&e.key==='Escape')end()});
   function cancel(){slot=null;}
   function trigger(name){
@@ -79,9 +84,8 @@ export function createBroadcast(scene,devices,settings,reduced,replay){
   function prepare(dt,time,camera){
     const cfg=settings.show;
     if(boot<1){
-      if(!first)elapsed+=dt;
+      setBoot(title.advance(first?0:dt,cfg.bootTime));
       first=false;
-      setBoot(sat(elapsed/(shortStart?Math.min(cfg.bootTime,1.46):cfg.bootTime)));
       if(!cfg.powerOn||boot>=1)end();
     }
     if(slot){

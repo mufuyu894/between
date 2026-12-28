@@ -51,6 +51,7 @@ function directory({root,el,button,asset,go}){
   const sound=el('audio');sound.preload='none';
   const listen=button('',()=>{
     if(!sound.paused){sound.pause();return;}
+    window.channelZero.pause();
     if(!sound.src)sound.src=asset(previews[selected].audio);
     sound.play().catch(()=>{if(sound.error)listen.textContent='Audio unavailable';});
   },'listen-preview');
@@ -134,11 +135,14 @@ function directory({root,el,button,asset,go}){
     const idx=(order.indexOf(selected)+(e.key==='ArrowUp'?-1:1)+order.length)%order.length;
     rows.get(order[idx]).focus();
   };
+  function yieldPreview(){if(window.channelZero.active)sound.pause();}
+  window.addEventListener('between-score-play',yieldPreview);
   const receiver=root.closest('dialog');
   receiver.addEventListener('keydown',onKey);
   root.append(line,screen);
   show(order[0],0);
   return ()=>{
+    window.removeEventListener('between-score-play',yieldPreview);
     receiver.removeEventListener('keydown',onKey);
     for(const media of [sound,clip]){
       media.onpause=media.ontimeupdate=media.onerror=null;

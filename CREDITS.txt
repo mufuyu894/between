@@ -1,4 +1,4 @@
-BETWEEN  /  Analog Media Tower  /  08.6
+BETWEEN  /  Analog Media Tower  /  08.7
 
 Film, recordings, stills and gameplay from the artist's archive.
 Code, procedural details, labels and animation developed with OpenAI Codex.
@@ -81,3 +81,10 @@ The Ear of the Blind Cane / Echoes
 Ribbons follow peaks from each channel of the supplied field recording.
 
 No third-party animation or new music was imported for these passages.
+
+BETWEEN / Channel Zero (08.7)
+Original station ident drawn in Canvas for this portfolio.
+Channel Zero, original instrumental generated for BETWEEN with OpenAI Sound.
+46.8 seconds, stereo. The web transfer retains the closing bell decay.
+The entrance and the VCR share one track. The existing portfolio recordings
+and phonograph selections retain their own credits above.
