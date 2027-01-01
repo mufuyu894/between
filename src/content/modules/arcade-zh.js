@@ -3,8 +3,9 @@
 export const arcadeZh={
   'Arcade menu':'街机菜单',
   '◀ SELECT ▶':'◀ 选择 ▶',
+  'Play excerpt':'关卡试玩','Game footage':'实机录像','Compare sounds':'原声对比','Making of':'制作过程',
   'Overview':'游戏简介',
-  'Gameplay':'玩法演示',
+  'Gameplay':'实机录像',
   'Sound Lab':'声音实验室',
   'Design Notes':'设计笔记',
 

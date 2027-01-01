@@ -2,7 +2,7 @@ import {arcadeZh} from './content/modules/arcade-zh.js';
 
 const copy={
  'The window is still there. Look at the two doors closest to you. What is hanging from them?':'窗户还在。看看离你最近的两扇门，上面挂了什么？',
- 'The clerk has gone. A string of paper charms now hangs across the counter.':'前台的人不见了，柜台上挂着一串纸符。',
+ 'Slide across the desk. Who is standing in the clerk’s place?':'拖过柜台，看看谁站在了接待员的位置上。',
  ...arcadeZh,
  'I built this game in Unity. A hiss can belong to a frying pan or to rain. Choosing a new source changes what you see.':'我用 Unity 独立制作了这款游戏。同样的滋滋声，可以来自煎锅，也可以来自雨。换一个声源，眼前的景物也会改变。',
  'I made this game on my own. Compare two views of the same corridor and watch for a change in the light.':'这是我独立制作的游戏。对照同一条走廊的两幅画面，留意灯光的变化。',
@@ -13,7 +13,7 @@ const copy={
  'The Wall was performed by others. I made the film, including its direction and editing.':'《墙》的角色由他人出演，导演、剪辑等其余工作由我完成。',
  'For The Ear of the Blind Cane, someone else filmed the third-person shots. I made the rest of the work, including the sound recording and editing.':'《盲杖之耳》的第三人称镜头由他人拍摄，录音、剪辑等其余工作由我完成。',
  '/ ANALOG MEDIA TOWER':'/ 模拟媒介塔','Home':'首页','Projects':'作品','Project list':'作品列表','Tape index':'磁带索引',
- 'Replay opening':'重播开场','Portfolio':'作品集','Tune in':'进入','Tune in ↗':'进入 ↗','Skip warm-up Esc':'跳过预热 Esc','Send pulse':'发送信号','Stop pulse':'停止信号',
+ 'Replay opening':'重播开场','Portfolio':'作品集','Play ident':'多屏联播','Tune in':'进入','Tune in ↗':'进入 ↗','Skip warm-up Esc':'跳过预热 Esc','Send pulse':'发送信号','Stop pulse':'停止信号',
  'Scroll to browse':'滚动浏览','Middle drag':'按住中键拖动','End of tape':'磁带结束','Scroll up':'向上滚动',
  'Back to tower':'返回电视塔','↖ Back to tower [Esc]':'↖ 返回电视塔  [Esc]','↖ Back to tower':'↖ 返回电视塔',
  'Warming up CRT':'显像管预热中','Acquiring signal':'正在接收信号',

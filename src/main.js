@@ -1,3 +1,4 @@
+import {hotelKeys} from './hotel-keys.js';
 import {localize} from './locale.js';
 import {createProjector} from './projector.js';
 import {makeStamp} from './stamp.js';
@@ -9,7 +10,8 @@ import {order,programmes} from './content/catalog.js';
 import {createPlates,directoryRow,hotelPoint} from './content/plates.js';
 import {asset} from './assets.js';
 import {installSceneInspector} from './scene-inspector.js';
-import {railX,stations} from './stack-layout.js';
+import {createProjectScore} from './project-score.js';
+import {railX,stations,atDepth} from './stack-layout.js';
 import {createBroadcast} from './broadcast.js';
 import {createScore} from './score.js';
 import {createPlane} from './plane.js';
@@ -24,6 +26,8 @@ import {makeIdent} from './ident.js';
 import {framing} from './framing.js';
 import {loadTower} from './tower.js';
 import {contents,primaryId} from './device-config.js';
+import {createTowerPrints} from './tower-prints.js';
+import {createPrintViewer} from './print-viewer.js';
 import {createDevicePicker} from './device-picker.js';
 import {createLocalDeviceActions,supportedTypes} from './local-device-actions.js';
 import {createRecordOverlay} from './record-overlay.js';
@@ -87,15 +91,13 @@ async function start(){
   const primary=devices.get(primaryId);
   const ident=makeIdent(loader,primary.screen);
   const faceUV=new T.Vector2(-1,-1);
-  const controls=closeControls(returnToTower,demo=>{
-    if(!entry?.device.config.onGlass||entry.device.id!=='field-west-screen')return;
-    controls.close();plates.pause();details.open(programmes.phones,entry.device,demo);
-  },programmes.wall.link);
+  const controls=closeControls(returnToTower,programmes.wall.link);
   let row=-1;
 
   const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
   const projector=createProjector(devices,settings,motionPreference);
-  const pick=createDevicePicker(devices,blockers);
+  const prints=createTowerPrints(scene,devices);
+  const pick=createDevicePicker(devices,blockers,prints.items);
   let reduced=motionPreference.matches;
   const coarse=matchMedia('(pointer: coarse)').matches;
   const local=createLocalDeviceActions(signals,reduced,devices,()=>createTransportFeed(asset('transport-frames.jpg')));
@@ -125,20 +127,28 @@ async function start(){
   const optics=createOptics(settings,reduced);
   let inspector;
   const plane=createPlane(canvas,settings,reduced,{
+    draft:prints.gust,
     ready:()=>mode==='tower'&&!overlayIsOpen&&broadcast.boot>=1,
-    clear:clearPoint,playing:()=>score.relayActive,onMove(){inspector?.clearOffset();score.interrupt();},
+    clear:clearPoint,playing:()=>score.relayActive,onMove(){if(broadcast.playing==='entrance')broadcast.cancel();inspector?.clearOffset();score.interrupt();},
     onTrip(){score.stop();broadcast.cancel();clearPoint();hovered=null;}
   });
   const score=createScore({plane,devices,scene,camera,settings,practical,broadcast,reduced,lens:optics.optics});
   window.addEventListener('keydown',e=>{
-    if(e.code!=='KeyR'||e.isComposing||e.repeat||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.defaultPrevented||
+    if((e.code!=='KeyR'&&e.code!=='KeyP')||e.isComposing||e.repeat||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.defaultPrevented||
       e.target.closest?.('#tuner,dialog,input,textarea,select,[contenteditable]')||
       mode!=='tower'||overlayIsOpen||plane.busy||plane.dragging||broadcast.boot<1)return;
+    if(e.code==='KeyP'){
+      const paper=prints.get('print-'+plane.inspect().station);
+      if(paper?.cabinet.visible){e.preventDefault();activate(paper)}
+      return;
+    }
     const key=hovered?.config.replay??plane.inspect().station;
     if(order.includes(key)){e.preventDefault();score.replay(key);}
   });
+  const channels=hotelKeys(devices.get('large-404')?.screen?.panel,camera,optics.optics);
   const music=window.channelZero,deck=devices.get('play-deck');
   const again=select('ident-replay');
+  music.attach(createProjectScore);
   music.bind(()=>{local.silence();score.silenceFoley()},active=>{
     if(deck&&local.isActive(deck)!==active)local.activate(deck);
   });
@@ -159,7 +169,10 @@ async function start(){
   // Let an intentional wheel gesture interrupt the trip without opening a file.
   function visit(key,open){
     plane.travel(key,open?()=>requestAnimationFrame(()=>{
-      if(mode==='tower'&&plane.inspect().settled&&!plane.busy)activate(devices.get(programmes[key].main));
+      if(mode==='tower'&&plane.inspect().settled&&!plane.busy){
+        if(key==='phones')plane.shuttle.skip();
+        activate(devices.get(programmes[key].main));
+      }
     }):undefined);
   }
   const details=createDetails(returnToTower,(key,open)=>{pendingStation={key,open};returnToTower();});
@@ -174,10 +187,10 @@ async function start(){
     const zone=select('send').dataset.route;
     if(zone)activate(devices.get(zone==='start'?'under-404-radio':'echo-base'));
   };
-  function lockView(keepRecord=false,guide=false){
-    if(!guide)music.pause();
+  function lockView(keepRecord=false,keepMusic=false,keepCue=false){
+    if(!keepMusic)music.yieldSound();
     local.silence(keepRecord);lastFocus=document.activeElement;
-    lockedView={pan:plane.lock(),camera:camera.position.clone(),orientation:camera.quaternion.clone(),fov:camera.fov};
+    lockedView={pan:plane.lock(keepCue),camera:camera.position.clone(),orientation:camera.quaternion.clone(),fov:camera.fov};
     pointer.set(-3,-3);
   }
   function restoreView(){
@@ -187,6 +200,10 @@ async function start(){
     pointer.set(-3,-3);lockedView=null;
     if(lastFocus instanceof HTMLElement)lastFocus.focus({preventScroll:true});
   }
+  function putBackPrint(){
+    overlayIsOpen=false;activeOverlay=null;restoreView();
+  }
+  const reader=createPrintViewer({onClose:putBackPrint});
   const record=createRecordOverlay(asset,filmURL,()=>{
     overlayIsOpen=false;activeOverlay=null;restoreView();
   });
@@ -273,14 +290,19 @@ async function start(){
     row=-1;
     if(mode!=='tower'||overlayIsOpen||pointer.x===-3||plane.panning||broadcast.boot<1)return null;
     const id=pick(pointer,camera,optics.optics,faceUV);
-    const d=score.hit(id,pointer,camera,optics.optics)??devices.get(id);
+    const d=prints.get(id)??score.hit(id,pointer,camera,optics.optics)??devices.get(id);
     if(d?.config.type==='directory'){
       row=directoryRow(faceUV);
       if(row<0)return null;
     }
     return d??null;
   }
+  function arcadeLocked(){
+    return plane.shuttle.read()?.key==='phones'||
+      (!reduced&&plane.shuttle.fresh('phones')&&plane.pos.y<=stations.phones.y+.1);
+  }
   function available(device){
+    if(device?.id==='field-west-screen'&&arcadeLocked())return false;
     return Boolean(device?.config.enabled&&device.config.type!=='none'&&!(device.config.route&&device.config.type==='action'&&!broadcast.enabled));
   }
   function planePose(){
@@ -298,9 +320,17 @@ async function start(){
   }
   function activate(device){
     if(mode!=='tower'||overlayIsOpen||!available(device)||plane.dragging||plane.busy||broadcast.boot<1)return;
+    if(device.config.type==='print'){
+      const rect=prints.rect(device,camera,optics.optics);
+      broadcast.cancel();lockView(false,false,true);
+      overlayIsOpen=true;activeOverlay=device.id;hovered=null;
+      if(!reader.open(device.index,rect))putBackPrint();
+      return;
+    }
     if(device.config.replay){score.replay(device.config.replay);return;}
-    if(device.config.exchange){music.pause();score.play(device);return;}
+    if(device.config.exchange){music.yieldSound();score.play(device);return;}
     score.stop();
+    if(device===primary){music.play();broadcast.entrance();return;}
     if(device.config.projector&&projector.signalled()){projector.step();return;}
     if(device.config.type==='inspect'){
       broadcast.cancel();lockView(!device.config.object.track&&!device.config.object.deck);mode='object';hovered=null;
@@ -318,7 +348,7 @@ async function start(){
     if(cfg.type==='channel'){local.switchChannel(device);return;}
     if(cfg.type==='action'){
       if(device===deck){music.toggle();return;}
-      if(cfg.sound)music.pause();
+      if(cfg.sound)music.yieldSound();
       local.activate(device);return;
     }
     if(cfg.type==='overlay'){
@@ -330,8 +360,8 @@ async function start(){
     const watch=cfg.type==='close-up'||cfg.onGlass;
     if((!watch&&cfg.type!=='screen-enter')||!device.screen)return;
     broadcast.cancel();
-    lockView(false,device===primary);
-    if(device===primary)music.play();
+    // A silent CRT or picture comparison stays in the station’s soundscape.
+    lockView(false,device===primary||(watch&&!cfg.recording));
     const content=watch?{}:contents[cfg.target]??contents['field-01'];
     if(content.module){
       // Fetch only the still needed for the selected receiver, during the push.
@@ -361,7 +391,6 @@ async function start(){
     const {device}=entry,{screen}=device;
     screen.hook.getWorldPosition(viewTarget);
     screen.panel.getWorldQuaternion(endQuaternion);
-    normal.set(0,0,1).applyQuaternion(endQuaternion);
     camera.fov=startFov;
     const radius=Math.tan(T.MathUtils.degToRad(camera.fov)*.5);
     const vFit=screen.height*.5/radius;
@@ -369,7 +398,11 @@ async function start(){
     const frame=settings.enter.framing*(device.config.camera?.framingScale??1);
     // Use the long axis for a physical close-up, leaving a rim around the tube.
     // A module can still fill the viewport just before its programme takes over.
-    const endDistance=entry.live?Math.max(vFit,hFit)*(innerHeight<550?1.32:1.19)
+    // Frame the complete hotel set, including the four mechanical keys.
+    const hotel=entry.live?.split!=null;
+    if(hotel)viewTarget.addScaledVector(normal.set(0,1,0).applyQuaternion(endQuaternion),-.085*screen.width);
+    normal.set(0,0,1).applyQuaternion(endQuaternion);
+    const endDistance=hotel?Math.max(vFit*1.68,hFit*1.15):entry.live?Math.max(vFit,hFit)*(innerHeight<550?1.32:1.19)
       :Math.min(vFit,hFit)*Math.min(frame,.97);
     keepOffset.copy(viewTarget).addScaledVector(normal,endDistance);
     const t=smooth(amount);
@@ -391,6 +424,7 @@ async function start(){
     outlined=device;
   }
   function labelFor(device){
+    if(device===primary)return broadcast.playing==='entrance'?'STOP IDENT':'START IDENT';
     if(device.config.replay)return device.legend();
     if(device.config.exchange)return device.config.label;
     if(device.config.route&&broadcast.playing===device.config.route)return 'STOP PULSE';
@@ -439,11 +473,14 @@ async function start(){
 
   canvas.addEventListener('pointerdown',e=>{
     if(mode==='object'||e.button!==0)return;
+    if(mode==='inside'&&entry?.live?.split!=null)channels.press(e);
     press={id:e.pointerId,x:e.clientX,y:e.clientY,blocked:plane.panning};
     // A finger landing during a camera move is not a request to cancel it.
     // Let the same travel brake as the wheel decide after actual displacement.
     if(e.pointerType!=='touch')plane.interrupt();
   });
+  canvas.addEventListener('pointerleave',()=>channels.hover(null));
+  for(const event of ['pointerup','pointercancel','blur'])window.addEventListener(event,()=>channels.press(null));
   // Drag the comparison line on the CRT itself, using the same lens correction as picking.
   function compareAt(e){
     const sample=new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);
@@ -452,6 +489,7 @@ async function start(){
     entry.live.split=clamp(.5+x*(1+.17*(x*x+y*y)),0,1);
   }
   canvas.addEventListener('pointermove',e=>{
+    if(mode==='inside'&&entry?.live?.split!=null)channels.hover(e.pointerType==='touch'?null:e);
     if(mode==='inside'&&entry?.live?.split!=null&&press?.id===e.pointerId&&(e.buttons&1)&&moved(e)){
       compareAt(e);press.blocked=true;
     }
@@ -468,6 +506,10 @@ async function start(){
     if(blocked||e.button!==0||plane.panning)return;
     if(broadcast.boot<1)return;
     if(entry?.live&&mode==='inside'&&!details.active){
+      if(entry.live.split!=null){
+        const n=channels.hit(e);
+        if(n>=0){controls.selectHotel(n);return;}
+      }
       const sample=new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);
       const id=pick(sample,camera,optics.optics,faceUV);
       if(id===entry.device.id&&faceUV.x>=0){
@@ -479,7 +521,14 @@ async function start(){
       return;
     }
     point(e);
-    activate(nearest());
+    const hit=nearest();
+    if(hit===gameSet&&arcadeLocked()){
+      const finish=()=>plane.shuttle.finish('phones');
+      if(plane.shuttle.read()?.key==='phones')finish();
+      else plane.travel('phones',finish);
+      return;
+    }
+    activate(hit);
   });
   tune.addEventListener('click',()=>activate(primary));
   back.addEventListener('click',returnToTower);
@@ -522,10 +571,12 @@ async function start(){
     broadcast.before();
     if(mode==='tower'&&!overlayIsOpen){
       plane.tick(showStep);
+      // The menu may fly across three stations on the way to one project.
+      if(!plane.busy)music.station(atDepth(plane.pos.y));
       score.rail(dt,true,projector.dragging);
       spatialSettings.strength=settings.camera.parallax;
       // Keep small cassettes under the pointer while the parallax settles.
-      if(!plane.freeze&&!hovered?.config.exchange&&!hovered?.config.replay&&hovered?.config.type!=='inspect')spacious.frame(dt,spatialSettings,dummyYaw,dummyPitch,spatialDOM,spatialDOM,reduced||coarse);
+      if(!plane.freeze&&!hovered?.config.exchange&&!hovered?.config.replay&&hovered?.config.type!=='inspect'&&hovered?.config.type!=='print')spacious.frame(dt,spatialSettings,dummyYaw,dummyPitch,spatialDOM,spatialDOM,reduced||coarse);
       planePose();
       camera.updateMatrixWorld();
       camera.updateProjectionMatrix();
@@ -554,6 +605,8 @@ async function start(){
     visibility();
     optics.update(dt,camera,inside,overlayIsOpen||broadcast.boot<1);
     markSettings.bend=optics.optics.bend;markSettings.distortion=optics.optics.distortion;
+    if(gameSet)gameSet.introLocked=arcadeLocked();
+    prints.update(dt,plane.pos.y,mode==='tower'&&!overlayIsOpen,reduced,camera);
     const closest=nearest();
     hovered=projector.dragging?projector.device:available(closest)?closest:null;
     broadcast.prepare(showStep,time,camera);
@@ -564,19 +617,21 @@ async function start(){
     const sample=previewOutline(mode==='tower'&&!overlayIsOpen&&!plane.panning&&broadcast.boot===1);
     const look=settings.outline;
     const liveTower=mode==='tower'&&!overlayIsOpen&&!plane.panning&&broadcast.boot===1;
-    const phase=hoverStamp.timing(inspector.highlight()??hovered??sample,time,look,motionPreference.matches,liveTower);
+    const showingIdent=broadcast.playing==='entrance'&&hovered===primary;
+    const phase=hoverStamp.timing(showingIdent?null:inspector.highlight()??hovered??sample,time,look,motionPreference.matches,liveTower);
     setOutline(phase.device);
     const profile=profileFor(outlined);
-    const color=look[profile.id];
+    const color=profile.id==='print'?'#ff725e':look[profile.id];
     if(markSettings.color!==color){
       marker.ink.uniforms.outlineColor.value.set(color);
     }
     Object.assign(markSettings,look,{style:profile.id,color,opacity:look.opacity*phase.alpha,
       strike:phase.strike,reveal:phase.reveal,secondary:Math.min(1,look.secondPass*profile.echo)});
     const magnify=hovered?.config.type==='close-up'||hovered?.config.onGlass;
+    channels.update(mode==='inside'&&entry?.live?.split!=null?entry.live.index:null,time,reduced);
     canvas.style.cursor=projector.dragging?'grabbing':hovered?.config.projector?'ew-resize':mode==='object'?objects.cursor:plane.dragging?'grabbing':entry?.live&&mode==='inside'?
-      (entry.live.split!=null?'ew-resize':entry.live.video||entry.live.frames?'pointer':'zoom-out'):magnify?'zoom-in':hovered?'pointer':'';
-    const target=hovered??sample;
+      (entry.live.split!=null?(channels.over?'pointer':'ew-resize'):entry.live.video||entry.live.frames?'pointer':'zoom-out'):magnify?'zoom-in':hovered?'pointer':'';
+    const target=showingIdent?null:hovered??sample;
     let label=target?.config.onGlass&&target.config.label==='ENTER'?'WATCH':target?labelFor(target):'';
     if(target?.config.projector)label=projector.error?'RETRY':('DRAG TO '+label);
     hoverStamp.label(target,label,profileFor(target).id,look,
@@ -589,22 +644,25 @@ async function start(){
     signals.update(time,settings.signal,activeSignal,entry?.live||entry?.content.module?0:seek(.53,.88,inside),disturbance,reduced);
     plates.select(hovered?.config.type==='directory'?row:-1);
     plates.update(time,plane.busy,settings.show.rate);
+    objects.afterPlates();
     projector.tick(dt,!!hovered?.config.projector,liveTower);
     if(tube?.screen.panel.material.visible)tube.screen.panel.material.uniforms.power.value*=1.06;
     controls.refresh();
     if(details.active)plates.pause();
     broadcast.finish(dt,time,camera);
     score.frame(dt,time,mode==='tower'&&!overlayIsOpen,hovered);
+    if(mode==='tower'&&!overlayIsOpen&&!plane.busy&&!local.audioOwner&&!score.solo)music.restore();
     lens.draw(scene,camera,optics.optics,settings.light.exposure*(.57+.43*seek(.02,.90,broadcast.boot)),time,disturbance,score);
     marker.render(time,markSettings,outlined,motionPreference.matches,false);
     inspector.tick();
     ident(broadcast.boot,camera);
   }
   window.analogDiagnostics={
+    prints:()=>prints.inspect(camera,optics.optics),
     music:()=>music.state(),ident:()=>window.stationIdent.inspect(),
     replay(){if(mode==='tower'&&!plane.busy&&!overlayIsOpen&&!plane.dragging){plane.reset();clearPoint();optics.reset();return broadcast.begin()}return false;},
     score:()=>({...score.inspect(),reduced,motionPreference:motionPreference.matches}),plates:()=>plates.inspect(),stations,
-    projector:()=>projector.inspect(),
+    projector:()=>projector.inspect(),hotelKeys:channels.positions,hotelShift:()=>channels.shift,arcadeLocked,
     receiver(){
       if(objects.inspect())return objects.inspect();
       const w=entry?.live;
@@ -623,7 +681,7 @@ async function start(){
     pickAt(x,y){
       const p=new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2);
       const id=pick(p,camera,optics.optics);
-      return score.hit(id,p,camera,optics.optics)?.id??id;
+      return prints.get(id)?.id??score.hit(id,p,camera,optics.optics)?.id??id;
     },
     deviceState(id){const d=devices.get(id);return d?local.state(d):null;},
     inspect(){

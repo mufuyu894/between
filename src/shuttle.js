@@ -1,10 +1,15 @@
 // The dial transmits wheel intent to the film, not straight to its clock.
 // A large inertial packet can never skip a receiver or release the camera
 // before the last picture has actually been displayed.
-export const frames={phones:20,room:21,wall:29,cane:22};
-export const seconds={phones:6.4,room:7.68,wall:10.8,cane:7.1};
-export const hotelClock={hold:7.12,release:2.16};
-export const relayClock={period:17.2,preroll:.36,footage:15.76,up:.552,down:1.2};
+
+// The 08.7 edit runs for 70% of its original duration. A notched wheel
+// still advances one clean stop per click. Reduce the number of stops too,
+// or a slow scroll would take just as much effort as before.
+export const frames={phones:14,room:15,wall:20,cane:15};
+export const seconds={phones:4.48,room:5.376,wall:7.56,cane:4.97};
+export const hotelClock={hold:4.984,release:1.512};
+export const relayClock={period:12.04,preroll:.252,footage:11.032,up:.3864,down:.84};
+export const drizzleClock={duration:3.5,release:.952};
 
 // Map the shorter scroll to the complete master. A cut lives halfway
 // between two physical detents.
@@ -85,10 +90,13 @@ export function makeShuttle(stations,order,reduced){
     if(!held||Math.abs(y-held.y)>.105)return;
     const elapsed=clip(dt,0,.09);
     const max=held.n/seconds[held.key]*elapsed;
-    if(replay){
+    const goal=Math.round(want);
+    // The last frame is already blank. Let the exposure finish the fade
+    // at the replay rate, without a second ease-out on the pinned rail.
+    if(replay||goal===held.n){
       film=Math.min(held.n,film+max);
     }else{
-      const goal=Math.round(want),delta=goal-film;
+      const delta=goal-film;
       if(delta<=0)return;
       film=delta<.018?goal:film+Math.min(delta,max,delta*(1-Math.exp(-elapsed*19)));
     }
@@ -97,6 +105,8 @@ export function makeShuttle(stations,order,reduced){
   function read(){
     return held?{key:held.key,n:held.n,frame:Math.round(film),p:film/held.n,y:held.y,target:replay?held.n:Math.round(want),replay}:null;
   }
-  return {move,arm,release:brake.reset,clear:drop,skip,tick,read,fresh,
+  // An early press runs the remaining frames without restarting the cue.
+  function finish(key){if(held?.key===key)want=held.n;}
+  return {move,arm,finish,release:brake.reset,clear:drop,skip,tick,read,fresh,
     visits:()=>[...seen],reduce(value){reduced=value;drop()},get pinned(){return !!held}};
 }

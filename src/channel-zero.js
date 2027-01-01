@@ -5,6 +5,14 @@
   const track=by('channel-zero');
   let context,level,gain,src,meter=0,requested=false,quiet=false,fault=false,revision=0;
   const full=.82,fadeIn=4;
+  let home,mix,factory,station='home',displaced=false;
+  function install(){
+    if(!mix&&home&&gain&&factory){
+      mix=factory(context,home,gain,refresh);
+      mix.station(station);
+      if(requested)mix.start(false);
+    }
+  }
   let starting=false,waiting=false,hasPlayed=false,backgroundStart=document.hidden;
   let softFade=null;
   const samples=new Float32Array(512),spectrum=new Uint8Array(256),buttons=new Set();
@@ -37,7 +45,7 @@
   function refresh(){
     for(const b of buttons){
       const face=b===by('open-sound');
-      const name=zh()?'零号频道':'Channel Zero';
+      const name=mix?.title(zh())??(zh()?'零号频道':'Channel Zero');
       const word=fault?(zh()?'重试':'Retry'):face?(requested?name:zh()?'开启声音':'Sound on'):(zh()?'音乐':'Music');
       b.setAttribute('aria-pressed',String(requested));
       b.title=(fault?(zh()?'重试':'Retry'):requested?(zh()?'暂停':'Pause'):(zh()?'播放':'Play'))+' · '+name;
@@ -56,7 +64,9 @@
       gain=context.createGain();gain.gain.value=0;
       level=context.createAnalyser();level.fftSize=samples.length;
       src=context.createMediaElementSource(track);
-      src.connect(gain).connect(level).connect(context.destination);
+      home=context.createGain();
+      src.connect(home).connect(gain).connect(level).connect(context.destination);
+      install();
     }catch{
       if(src){src.disconnect();src.connect(context.destination);}
       gain=level=null;track.volume=.001;
@@ -74,7 +84,8 @@
     }
   }
   function pause(manual=false,immediate=false){
-    if(manual)quiet=true;
+    if(manual){quiet=true;displaced=false;}
+    mix?.stop(immediate||document.hidden);
     const id=++revision;
     starting=waiting=backgroundStart=requested=fault=false;softFade=null;
     cancelAnimationFrame(meterFrame);refresh();onRunning?.(false);meter=0;
@@ -88,6 +99,8 @@
   function play(rewind=false,consent=false,automatic=false){
     if((quiet&&!consent)||document.hidden||((requested||starting)&&!rewind))return;
     const id=++revision;
+    displaced=false;
+    if(rewind)station='home';
     quiet=fault=waiting=backgroundStart=false;starting=true;
     connect();
     if(gain){
@@ -116,6 +129,7 @@
         if(!hasPlayed&&track.currentTime>.2)track.currentTime=0;
         rise(duration);
       }
+      mix?.start(rewind);
       hasPlayed=true;
       standby?.();window.dispatchEvent(new Event('between-score-play'));
       refresh();onRunning?.(true);
@@ -146,6 +160,13 @@
   track.addEventListener('pause',()=>{
     if(requested&&track.paused&&!starting)pause(false,true);
   });
+  // An explicit mute survives station changes. A sound effect or a
+  // record only borrows the speakers until it has finished.
+  function yieldSound(){
+    if(quiet||!(requested||starting||waiting))return;
+    displaced=true;
+    pause();
+  }
   function toggle(){
     if(requested)pause(true);
     else {if(fault)track.load();play(false,true);}
@@ -158,7 +179,7 @@
   }
   // Early language hint matches the loader of both standalone editions.
   let previous;
-  try{previous=localStorage.getItem('between.lang.087')||localStorage.getItem('between.lang.086')}catch{}
+  try{previous=localStorage.getItem('between.lang.0813')||localStorage.getItem('between.lang.0812')||localStorage.getItem('between.lang.0811')||localStorage.getItem('between.lang.087')||localStorage.getItem('between.lang.086')}catch{}
   const lng=new URLSearchParams(location.search).get('lang')||document.documentElement.dataset.start||previous||'en';
   document.documentElement.lang=lng.toLowerCase().startsWith('zh')?'zh-CN':'en';
   wire(by('open-sound'));wire(by('tower-sound'));
@@ -182,23 +203,32 @@
   window.addEventListener('touchend',e=>{if(swiping)unlock(e)},{passive:true});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
-      const fresh=!hasPlayed&&!quiet&&!fault&&(starting||waiting||backgroundStart);
+      const fresh=!quiet&&!fault&&(requested||starting||waiting||backgroundStart);
       pause(false,true);backgroundStart=fresh;
     }else if(backgroundStart)play(false,false,true);
   });
-  window.addEventListener('pagehide',()=>pause(false,true));
+  window.addEventListener('pagehide',()=>{
+    const was=backgroundStart||requested||waiting||starting;pause(false,true);
+    backgroundStart=was;
+  });
+  window.addEventListener('pageshow',e=>{
+    if(e.persisted&&!document.hidden&&backgroundStart)play(false,false,true);
+  });
   window.addEventListener('between-language',refresh);
   // Detached preview players also take exclusive possession of the bus.
   document.addEventListener('play',e=>{
     const el=e.target;
     if((requested||starting||waiting)&&el!==track&&el instanceof HTMLMediaElement&&!el.muted&&el.volume>0)pause();
   },true);
-  window.channelZero={wire,refresh,play,pause,toggle,get level(){return meter},
+  window.channelZero={wire,refresh,play,pause,toggle,yieldSound,get level(){return meter},
+    attach(create){factory=create;install();},
+    station(key){if(station===key)return;station=key;mix?.station(key);},
+    restore(){if(displaced&&!quiet&&!document.hidden)play(false,false,true);},
     bind(beforePlay,update){standby=beforePlay;onRunning=update;if(requested)update(true);refresh()},
     get active(){return requested},
     get time(){return track.currentTime},
     state:()=>({playing:requested&&!track.paused,requested,muted:quiet,error:fault,
-      starting,waiting,gain:gain?.gain.value??track.volume,
+      starting,waiting,displaced,...mix?.state(),gain:gain?.gain.value??track.volume,
       clock:track.currentTime,level:meter,decoder:track.readyState,context:context?.state??'native'})
   };
   if(!backgroundStart)play(false,false,true);

@@ -1,3 +1,4 @@
+import {fourthFloor,alteredLobby} from '../hotel-views.js';
 import {recording} from './cane-peaks.js';
 import {order,programmes,numberOf,previews} from '../catalog.js';
 
@@ -70,8 +71,8 @@ export function guestroom(c){
   const title=el('h1','','Guestroom Rules');title.prepend(el('strong','','404'));
   const inputs=[
     ['Hallway','The window is still there. Look at the two doors closest to you. What is hanging from them?',p.image,p.alternate],
-    ['Reception','The clerk has gone. A string of paper charms now hangs across the counter.',home('room-desk.jpg'),home('room-anomaly.jpg')],
-    ['Hallway tape','From the stairs to the hallway, follow the cursor. Look for the point at which the light changes.',p.video,p.image],
+    ['Reception','Slide across the desk. Who is standing in the clerk’s place?',home('room-desk.jpg'),home('room-anomaly.jpg')],
+    ['Hallway tape','From the stairs to the hallway, follow the cursor. Look for the point at which the light changes.',p.video,ch('passage.jpg')],
     ['Guestroom tape','Watch how the room is searched. The television gives you another screen to look into.',ch('set.mp4'),ch('guest.jpg')]
   ];
   const menu=selectRow(c,inputs.map(([name])=>name),i=>{
@@ -80,7 +81,23 @@ export function guestroom(c){
     label.textContent='INPUT  '+pad(i+1)+'    /    '+name;
     if(compare){
       left.alt=name+' before the change';right.alt=name+' after the change';
-      left.src=asset(a);right.src=asset(b);bar.value=52;bar.oninput();
+      if(i===0){
+        const stage=fourthFloor();
+        stage.style.cssText='display:block;width:100%;aspect-ratio:16/9';
+        frame.firstElementChild.replaceWith(stage);
+      }else{
+        frame.firstElementChild.replaceWith(left);
+        left.src=asset(a);
+      }
+      right.style.objectFit='cover';right.style.objectPosition=i===0?'50% 20%':'50% 50%';
+      if(i===1){
+        const lobby=alteredLobby();
+        lobby.className='second';lobby.setAttribute('aria-label',right.alt);
+        frame.children[1].replaceWith(lobby);
+      }else{
+        frame.children[1].replaceWith(right);right.src=asset(b);
+      }
+      bar.value=52;bar.oninput();
     }else player.set(a,b);
     hint.textContent=compare?'Before   ←   Drag to compare   →   After':'Gameplay recording    /    Silent';
     cue.textContent=note;

@@ -23,6 +23,7 @@ uniform sampler2D cuePrint;
 uniform vec4 cueCrop;
 uniform vec3 cueLight;
 uniform vec4 relay;
+uniform float retune;
 uniform float listen;
 ${fieldWaveGLSL}
 uniform vec3 gate, spill;
@@ -97,10 +98,23 @@ void main(){
   float grouped=rnd(vec2(floor(p.y*63.)+seed,floor(clock*11.)));
   p.x+=(grouped-.5)*(.004*shift+.032*shift*band+.13*syncNoise*band);
   p.x+=.0018*syncNoise*sin(p.y*320.+clock*37.);
+  // A change of station unlocks the two sync circuits briefly. Warp the
+  // incoming raster only, so the cabinet, reflections and camera stay put.
+  float driftLine=0.;
+  if(retune>.001){
+    float t=1.-retune;
+    float sway=retune*retune;
+    float edge=1.15-1.43*t;
+    driftLine=exp(-abs(p.y-edge)*17.)*retune;
+    p.x+=sway*(.019*sin(37.*p.y+31.*t)+.023*(grouped-.5))+
+         driftLine*(.145+.036*sin(84.*p.y+tick));
+    float roll=.092*sway*sin(t*19.+.32);
+    p.y=fract(p.y+roll+.011*sway*sin(10.*p.y+45.*t)+.014*driftLine);
+  }
   vec2 fine=vec2(518.,365.);
   vec2 cells=floor(p*fine)/fine;
   float separation=(chroma*.0017+syncNoise*.012)*(.4+1.6*abs(q.x));
-  vec3 page=artwork(mix(cells,p,clarity),separation*(1.-.75*clarity));
+  vec3 page=artwork(mix(cells,p,clarity),separation*(1.-.75*clarity)+.009*retune*retune+.015*driftLine);
   float movingNoise=rnd(floor(p*vec2(440.,350.))+vec2(tick*61.,seed*9.+tick*9.));
   float noiseStrength=snow+.48*unlocked;
   float beat=1.-flicker*(.14+.15*sin(clock*47.+seed)+.15*rnd(vec2(tick,seed)));
@@ -225,6 +239,11 @@ void main(){
   float dust=smoothstep(.992,1.,rnd(floor(vUv*vec2(312.,207.))+seed))*.026;
   reflection+=spill*(.016+.21*Fresnel+.074*exp(-dot(streak,streak)*10.)+.122*exp(-dot(glint,glint)*18.));
   vec3 col=signal*power*mix(.46,1.,glass)*shadow*beat+reflection+dust;
+  if(retune>.001){
+    float grains=pow(movingNoise,2.)*.56;
+    float veil=retune*retune*.56+driftLine*.8;
+    col=mix(col,vec3(.94,1.,.95)*grains,clamp(veil,0.,.86));
+  }
   float crackle=max(burst,switchNoise);
   if(crackle>.001){
     float torn=step(.91,fract(p.y*17.+clock*19.));
@@ -281,12 +300,6 @@ function graphic(style,renderer,reuse){
   switch(style){
     case 'hero':
       crop('#b1a19f');
-      g.save();g.textAlign='center';
-      text('CH.00  /  ON AIR',320,109,24,'#c3b5a9');
-      text('BETWEEN',320,250,94,'#eee0cd',true);
-      text('GAME & INTERACTION DESIGN',320,307,27.6,'#e5cebb');
-      g.restore();
-      lines([[297,354],[297,378],[320,366],[297,354]],'#e5c39d',3);
       break;
     case 'program':
       crop('#847491');text('PLAYBACK   ▶',79,102,26,'#c0bad4');
@@ -375,7 +388,7 @@ export function createSignals(renderer, url, posterURL, stripURL){
     if(color)material.uniforms.tint.value.set(color);
   }
   function make(name, color, seed){
-    const values={listen:0,echoTrack:null,echoDial:new T.Vector4(),relay:new T.Vector4(0,0,0,0),cuePrint:null,cueCrop:new T.Vector4(.5,.5,1,1),cueLight:new T.Vector3(),legendPlate:null,legendLight:0,custom:0,clarity:0,master:null,aperture:new T.Vector3(),filmWindow:new T.Vector4(0,0,0,0),fieldGate:0,mosaic:0,gate:new T.Vector3(0,-6.41,4.2),spill:new T.Color(0,0,0),ignition:1,burst:0,lockIn:0,traceHead:0,art:texture(name),film,traceRate:1,tint:new T.Color(color),mode:styles[name],seed,clock:0,power:1,lines:.27,snow:.12,shift:.16,chroma:.2,flicker:.09,inside:0,filmOn:0,syncNoise:0,switchNoise:0,entryStill:poster,entryFilm:1};
+    const values={retune:0,listen:0,echoTrack:null,echoDial:new T.Vector4(),relay:new T.Vector4(0,0,0,0),cuePrint:null,cueCrop:new T.Vector4(.5,.5,1,1),cueLight:new T.Vector3(),legendPlate:null,legendLight:0,custom:0,clarity:0,master:null,aperture:new T.Vector3(),filmWindow:new T.Vector4(0,0,0,0),fieldGate:0,mosaic:0,gate:new T.Vector3(0,-6.41,4.2),spill:new T.Color(0,0,0),ignition:1,burst:0,lockIn:0,traceHead:0,art:texture(name),film,traceRate:1,tint:new T.Color(color),mode:styles[name],seed,clock:0,power:1,lines:.27,snow:.12,shift:.16,chroma:.2,flicker:.09,inside:0,filmOn:0,syncNoise:0,switchNoise:0,entryStill:poster,entryFilm:1};
     const uniforms=Object.fromEntries(Object.entries(values).map(([key,value])=>[key,{value}]));
     const material=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms,toneMapped:false});
     material.userData.station=name;

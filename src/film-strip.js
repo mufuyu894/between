@@ -15,9 +15,10 @@ export function makeStrip(){
   corners.addColorStop(1,'#1309079c');
   let last=-1, wanted=0, loaded=false;
 
-  function draw(index){
+  function draw(index,light=0){
     wanted=((Math.round(index)%count)+count)%count;
-    if(!loaded || wanted===last)return false;
+    const stamp=wanted*13+light;
+    if(!loaded || stamp===last)return false;
     const i=wanted;
     const weave=(i*31%17)<3?-1:(i*11%13)<2?1:0;
     ctx.fillStyle='#160f0c';ctx.fillRect(0,0,w,canvas.height);
@@ -34,7 +35,25 @@ export function makeStrip(){
     ctx.fillStyle='#f7d4a0';ctx.font='bold 16px "Courier New", monospace';
     ctx.fillText('TAKE 03',35,22);
     ctx.fillText('F '+String(i+1).padStart(3,'0'),w-85,22);
-    last=i;
+    if(light){
+      // The lamp, frame counter and perforations stay inside the glass.
+      const base=canvas.height-14;
+      ctx.save();
+      ctx.globalAlpha=light/12;
+      ctx.fillStyle='#9becd6';
+      ctx.shadowColor='#26e4ca';
+      ctx.shadowBlur=3;
+      ctx.fillText('F '+String(i+1).padStart(3,'0'),w-85,22);
+      for(let n=0;n<32;n++){
+        ctx.globalAlpha=light/12*(n===Math.floor(i/3)?1:.44);
+        ctx.fillRect(30+n*9.3,base-5,5,4);
+      }
+      ctx.globalAlpha=light/12;
+      ctx.fillStyle='#fff8d4';
+      ctx.fillRect(29+289*i/(count-1),base-10,6,11);
+      ctx.restore();
+    }
+    last=stamp;
     return true;
   }
   const ready=new Promise((resolve,reject)=>{

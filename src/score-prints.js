@@ -1,3 +1,4 @@
+import {alteredLobby} from './content/hotel-views.js';
 import * as T from 'three';
 import {asset} from './assets.js';
 
@@ -7,7 +8,11 @@ const cache=new Map();
 function print(path){
   let plate=cache.get(path);
   if(!plate){
-    plate=new T.TextureLoader().load(asset('content/'+path));
+    if(path==='home/room-anomaly.jpg'){
+      const stage=alteredLobby();
+      plate=new T.CanvasTexture(stage);
+      stage.ready.then(ready=>{if(ready)plate.needsUpdate=true;});
+    }else plate=new T.TextureLoader().load(asset('content/'+path));
     plate.colorSpace=T.SRGBColorSpace;
     cache.set(path,plate);
   }

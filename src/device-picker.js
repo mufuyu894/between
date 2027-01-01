@@ -3,9 +3,10 @@ import * as T from 'three';
 
 // Broad phase takes place against the same cabinets used for display. The
 // narrow phase ranks rendered meshes, including decorative occluders.
-export function createDevicePicker(devices,blockers){
+export function createDevicePicker(devices,blockers,prints=[]){
   const candidates=[
     ...[...devices.values()].map(d=>({id:d.id,bounds:d.bounds,meshes:d.pickMeshes})),
+    ...prints.map(d=>({id:d.id,bounds:d.bounds,meshes:d.pickMeshes,root:d.cabinet})),
     ...blockers.map(b=>({id:null,bounds:b.bounds,meshes:[b.mesh]})),
   ];
   const raycaster=new T.Raycaster();
@@ -19,6 +20,7 @@ export function createDevicePicker(devices,blockers){
     const ray=raycaster.ray;
     nearby.length=0;
     for(const candidate of candidates){
+      if(candidate.root&&!candidate.root.visible)continue;
       if(ray.intersectBox(candidate.bounds,hitBox)){
         const distance=candidate.bounds.containsPoint(ray.origin)?0:hitBox.distanceToSquared(ray.origin);
         nearby.push({candidate,distance});

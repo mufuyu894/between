@@ -44,9 +44,13 @@ function pawl(){
 export function createProjector(devices,settings,preference){
   const device=devices.get('low-right-snow'),tv=devices.get('low-right-number');
   const rig=makeReels(device),sound=pawl();
+  if(device?.reelMeshes&&tv?.screen){
+    device.inkReceiver=tv.screen.panel;
+    device.reelMeshes.push(device.inkReceiver);
+  }
   const config=()=>settings.projector;
   let strip,tex,failed=false,pointer=null,acc=14,frame=14,drift=0,wiggle=0,wasOver=false;
-  let touched=false,latest=-1;
+  let touched=false,focus=0,flash=0;
   const signalled=()=>!!(device?.config.projector&&device.config.enabled&&device.config.type==='action');
   function prepare(){
     if(strip||!tv?.screen)return;
@@ -63,7 +67,7 @@ export function createProjector(devices,settings,preference){
     const f=Math.round(acc);
     if(frame===f)return;
     const forward=f>frame;
-    frame=f;
+    frame=f;flash=1;
     sound.click(config().sound,forward);
   }
   function step(dir=1){
@@ -118,21 +122,23 @@ export function createProjector(devices,settings,preference){
     rig?.wind((acc-14)/88+nudge);
     // Show the frame actually in the gate even before the first turn.
     if(!tex)return;
-    if(latest!==frame){
-      if(strip.draw(frame))tex.needsUpdate=true;
-      latest=frame;
-    }
+    flash=Math.max(0,flash-dt*3.4);
+    const lit=active&&(over||pointer||drift||flash>.1);
+    const target=lit?1:0;
+    focus=preference.matches?target:focus+(target-focus)*(1-Math.exp(-dt*(lit?19:5.5)));
+    const pulse=preference.matches?0:flash;
+    if(strip.draw(frame,Math.round(12*focus)))tex.needsUpdate=true;
     // Use the receiving tube's normal CRT pass. No camera change or second player.
     const m=tv.screen.panel.material;
     if(!m.visible)return;
     const u=m.uniforms;
-    u.custom.value=1;u.art.value=tex;u.clarity.value=.88;
+    u.custom.value=1;u.art.value=tex;u.clarity.value=.88+.1*focus;u.power.value*=1+.25*focus+.09*pulse;
   }
   const index=()=>strip?((frame%strip.count)+strip.count)%strip.count:0;
   return {device,start,move,end,step,tick,signalled,
     get pointer(){return pointer?.id;},get dragging(){return !!pointer;},
     get error(){return failed;},get ready(){return !!tex;},
-    inspect(){return {ready:!!tex,error:failed,driven:touched,mechanism:!!rig,frame:index()+1,frames:strip?.count,
+    inspect(){return {ready:!!tex,error:failed,driven:touched,receiver:tv?.id,feedback:focus,mechanism:!!rig,frame:index()+1,frames:strip?.count,
       turns:rig?.feed.rotation.x/(2*Math.PI),dragging:!!pointer,coast:drift,ticks:sound.ticks};}
   };
 }

@@ -58,6 +58,7 @@ export class MarkerOutline {
     this.tmp=new T.Matrix4();
     this.projectPanel=new T.Matrix4();
     this.box=new T.Box3();
+    this.receiverBounds=new T.Box3();
     this.pt=new T.Vector2();
     this.savedClear=new T.Color();
   }
@@ -117,9 +118,9 @@ export class MarkerOutline {
     uniform.uCssSize.value.copy(this.size).divideScalar(ratio);
     const shortEdge=Math.min(this.size.x,this.size.y)/ratio;
     const scale=Math.min(1,Math.max(.68,shortEdge/630));
-    const fine=active.reelMeshes?.length||active.config.type==='inspect';
+    const fine=active.reelMeshes?.length||active.config.type==='inspect'||active.config.type==='print';
     const scaleInk=scale*(fine ? .92 : 1);
-    uniform.uLift.value=settings.lift*(active.screen ? .44 : 1);
+    uniform.uLift.value=settings.lift*(active.inkReceiver ? .26 : active.screen ? .44 : 1);
     uniform.uStrike.value=settings.strike;
     uniform.uReveal.value=settings.reveal;
     uniform.uWidth.value=settings.width*scaleInk;
@@ -135,6 +136,12 @@ export class MarkerOutline {
       this.projectPanel.multiplyMatrices(this.tmp,panel.matrixWorld);
       this.box.copy(panel.geometry.boundingBox).applyMatrix4(this.projectPanel);
     }else this.box.copy(active.bounds).applyMatrix4(this.tmp);
+    if(active.inkReceiver){
+      const glass=active.inkReceiver;
+      if(!glass.geometry.boundingBox)glass.geometry.computeBoundingBox();
+      this.projectPanel.multiplyMatrices(this.tmp,glass.matrixWorld);
+      this.box.union(this.receiverBounds.copy(glass.geometry.boundingBox).applyMatrix4(this.projectPanel));
+    }
     const {min,max}=this.box;
     uniform.region.value.set(.5+.25*(min.x+max.x),.5+.25*(min.y+max.y),
       .25*(max.x-min.x),.25*(max.y-min.y));

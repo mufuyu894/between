@@ -80,6 +80,7 @@ export function createPlane(canvas,settings,reduced,api){
     if(!freeGrab&&!input.direct&&(approaching||api.playing?.())){
       if(!travelBrake.push(input.raw??pixels,input.time,input.touch))return;
     }else travelBrake.reset();
+    api.draft?.(input.raw??pixels);
     if(freeGrab)shuttle.skip();
     if(auto)interrupt();
     const was=shuttle.pinned;
@@ -218,7 +219,7 @@ export function createPlane(canvas,settings,reduced,api){
     get busy(){return !!auto;},get dragging(){return !!drag;},
     get panning(){return !!auto||!!drag?.moved||speed>.38;},
     get freeze(){return hold;},resumePointer(){if(!drag&&!locked&&!auto)hold=false;},
-    lock(){shuttle.skip();locked=true;hold=true;moveTo(pos);return {...pos};},
+    lock(keepCue=false){if(!keepCue)shuttle.skip();locked=true;hold=true;moveTo(pos);return {...pos};},
     restore(v){locked=false;hold=true;moveTo(v);hud();},
     reset(){shuttle.clear();api.onMove?.();moveTo(stations.home);hold=false;hud();},
     inspect:()=>({position:[pos.x,pos.y],target:[target.x,target.y],bounds:{...bounds},

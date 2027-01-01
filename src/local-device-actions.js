@@ -200,6 +200,7 @@ export function createLocalDeviceActions(signals,reduced,devices,createFeed){
     }
   }
   const actions={
+    get audioOwner(){return audio.owner},
     silence(keepRecord=false){
       const d=devices.get(audio.owner);
       if(d&&!(keepRecord&&d.config.record))this.activate(d);

@@ -2,6 +2,7 @@ import {tr} from './locale.js';
 import * as T from 'three';
 import {asset} from './assets.js';
 import {foldout} from './disc-inlay.js';
+import {tapeScope} from './tape-scope.js';
 import {makeBay} from './loading-bay.js';
 import {rayScale} from './optical-map.js';
 
@@ -88,13 +89,20 @@ export function objectViewer({scene,camera,devices,deviceLayout,canvas,reduced,p
       if(a.travel<a.end)return;
       if(a.live?.video){a.live.paused=!a.live.paused;}
       else if(a.audio){
-        if(a.audio.paused)a.audio.play().catch(()=>fail(a));else a.audio.pause();
+        if(a.audio.paused){a.scope?.resume();a.audio.play().catch(()=>fail(a));}else a.audio.pause();
       }
       return;
     }
     a.playing=true;taught=true;cue.hidden=true;
     if(a.audio){
       // Unlock in the user's input event. Start at zero once the latch closes.
+      if(a.device.id==='cue-log'){
+        const glass=devices.get('air-matrix')?.screen;
+        if(glass){
+          a.scope=tapeScope(a.audio,glass,reduced);
+          a.end=3.18;
+        }
+      }
       a.audio.muted=true;
       a.audio.play().catch(()=>fail(a));
     }
@@ -103,6 +111,7 @@ export function objectViewer({scene,camera,devices,deviceLayout,canvas,reduced,p
     const a=current;if(!a||a.exit)return;
     drag=null;if(!a.study)taught=true;cue.hidden=true;
     a.audio?.pause();
+    a.scope?.release();a.scope=null;
     if(a.live)plates.release();
     // The exit is one independent camera move, never an inverted load sequence.
     a.exit={age:0,eye:camera.position.clone(),head:camera.quaternion.clone(),
@@ -134,6 +143,7 @@ export function objectViewer({scene,camera,devices,deviceLayout,canvas,reduced,p
     sample.multiplyScalar(rayScale(sample,camera.aspect,lens));ray.setFromCamera(sample,camera);
     // Once seated, operate the actual receiving machine or journal screen.
     if(a.deck&&a.playing&&a.travel>=a.end){
+      if(a.scope&&ray.intersectObject(a.scope.screen.panel,false).length)return true;
       const meshes=a.screen?[a.screen.screen.panel]:a.deck.pickMeshes;
       return ray.intersectObjects(meshes,false).length>0;
     }
@@ -212,6 +222,18 @@ export function objectViewer({scene,camera,devices,deviceLayout,canvas,reduced,p
       camera.position.lerp(a.dockEye,flight);
       orient.copy(bay.pose).multiply(q.setFromAxisAngle(view.set(1,0,0),-pitch));
       camera.quaternion.slerp(orient,flight);
+      if(a.scope&&t>2.34){
+        // Once latched, lift the framing just enough to keep the receiver
+        // above the deck and its controls together in the same shot.
+        const glass=a.scope.screen,blend=ramp(t,2.34,a.end);
+        glass.hook.getWorldPosition(target);
+        target.sub(slot).applyQuaternion(orient.copy(bay.pose).invert());
+        const left=Math.min(-width*.47,target.x-glass.width*.72);
+        const right=width*.55,low=-width*.19,high=target.y+glass.height*.73;
+        const z=fit(right-left,high-low)*1.13+Math.max(0,target.z);
+        target.set((left+right)/2,(low+high)/2,z).applyQuaternion(bay.pose).add(slot);
+        camera.position.lerp(target,blend);
+      }
       if(screen&&pan){
         screen.screen.hook.getWorldPosition(target);screen.screen.panel.getWorldQuaternion(orient);
         target.addScaledVector(view.set(0,0,1).applyQuaternion(orient),fit(screen.screen.width,screen.screen.height)*1.27);
@@ -224,7 +246,7 @@ export function objectViewer({scene,camera,devices,deviceLayout,canvas,reduced,p
       }
       bay.step(a,t,audio||a.live?.video);
     }
-    if(audio&&audio.muted&&t>=a.end){audio.currentTime=0;audio.muted=false;}
+    if(audio&&audio.muted&&t>=(a.scope?2.34:a.end)){audio.currentTime=0;audio.muted=false;}
     const shade=distance+Math.max(w,h);
     veil.position.set(0,0,-shade).applyQuaternion(head).add(eye);veil.quaternion.copy(head);
     veil.scale.setScalar(shade*6*Math.max(1,camera.aspect));
@@ -242,8 +264,8 @@ export function objectViewer({scene,camera,devices,deviceLayout,canvas,reduced,p
       if(cue.hidden){cue.textContent=matchMedia('(pointer:coarse)').matches?'Tap to play   ·   Drag to turn':'Click to play   ·   Drag to turn';cue.hidden=false;}
     }else if(!a.failed)cue.hidden=true;
   }
-  return {open,tick,get cursor(){return drag?.on?'grabbing':!hover?'zoom-out':current?.playing?'pointer':'grab';},
+  return {open,tick,afterPlates(){current?.scope?.render();},get cursor(){return drag?.on?'grabbing':!hover?'zoom-out':current?.playing?'pointer':'grab';},
     get hidden(){return current?.returned?null:current?.device;},
     inspect(){const a=current;if(!a)return null;const m=a.audio||a.live?.video;
-      return {device:a.device.id,turn:a.yaw,hinge:a.hinge,lift:a.lift,travel:a.travel,returning:!!a.exit,paused:m?.paused,time:m?.currentTime,error:m?.error?.message};}};
+      return {scope:a.scope?.state(),device:a.device.id,turn:a.yaw,hinge:a.hinge,lift:a.lift,travel:a.travel,returning:!!a.exit,paused:m?.paused,time:m?.currentTime,error:m?.error?.message};}};
 }

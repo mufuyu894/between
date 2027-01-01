@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {tr} from './locale.js';
 
-const captions={'STATIC / HIVE':'电流 / 蜂群',WATCH:'观看',COMPARE:'对比',LISTEN:'收听',ENTER:'进入',TUNE:'换台',REVISIT:'重看',REWIND:'倒带',SELECT:'选择',PLAY:'播放',START:'开始'};
+const captions={'PLAY GAME':'试玩','START IDENT':'多屏联播','STOP IDENT':'停止联播','STATIC / HIVE':'电流 / 蜂群',WATCH:'观看',COMPARE:'对比',LISTEN:'收听',ENTER:'进入',TUNE:'换台',REVISIT:'重看',REWIND:'倒带',SELECT:'选择',PLAY:'播放',START:'开始'};
 
 // One shared OSD texture, bound only to the current tube. Use the same UVs as
 // the picture so the lettering follows the glass, scan lines and reflections.

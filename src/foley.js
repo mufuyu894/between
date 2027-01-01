@@ -202,7 +202,7 @@ export function makeFoley(scene,devices,prints,reduced){
     }
     return null;
   }
-  return {tick,hit,play,silence,get rain(){return storm},reduce(value){reduced=value},inspect:camera=>({
+  return {tick,hit,play,silence,get solo(){return manual!==-1},get rain(){return storm},reduce(value){reduced=value},inspect:camera=>({
     audio:audio.inspect(),visible,manual:pairs[manual]?.spec.key??null,age,rain:storm,
     items:pairs.map(f=>{
       point.copy(f.anchor).project(camera);

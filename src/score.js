@@ -2,7 +2,7 @@ import * as T from 'three';
 import {tr} from './locale.js';
 import {createReplayKeys} from './replay-keys.js';
 import {stations} from './stack-layout.js';
-import {hotelClock,relayClock,roomPosition} from './shuttle.js';
+import {hotelClock,relayClock,drizzleClock,roomPosition} from './shuttle.js';
 import {makePrints} from './score-prints.js';
 import {makeFoley} from './foley.js';
 import {createEchoTraces} from './relief.js';
@@ -29,7 +29,7 @@ export function createScore({plane,devices,scene,camera,settings,practical,broad
   let oldFrame=null,hotelRest=0,soloAt=null;
   const activeStop=(key,r)=>Math.abs(plane.pos.y-stations[key].y)<r;
   function stop(){
-    autoWall=false;wallAge=0;held=null;forecast=0;hotelRest=0;
+    autoWall=false;wallAge=0;held=null;station='';wallOn=false;gate=spool=0;forecast=0;hotelRest=0;
     plane.shuttle.skip();foley.silence();soloAt=null;
   }
   function replay(key){
@@ -108,7 +108,7 @@ export function createScore({plane,devices,scene,camera,settings,practical,broad
     keys.update(dt,time,hovered,live?(held?.replay?station:autoWall?'wall':null):null,reduced);
     const showHotel=live&&allowMotion&&coverage>=visibleThreshold;
     if(live&&station==='room'&&coverage<visibleThreshold&&!plane.panning)plane.shuttle.skip();
-    const exposed=station==='room'&&p>0&&p<1;
+    const exposed=held?.key==='room'&&p>0&&p<1;
     // The bank is quiet after one pass, even if left in view for a long time.
     if(!exposed||!showHotel||held.replay||oldFrame!==held.frame)hotelRest=0;
     else hotelRest+=dt;
@@ -129,12 +129,12 @@ export function createScore({plane,devices,scene,camera,settings,practical,broad
     const ahead=stations.phones.y-plane.pos.y;
     const towards=plane.pos.y>previousY+.00001;
     previousY=plane.pos.y;
-    const firstPass=station==='phones'?!held.replay:plane.shuttle.fresh('phones');
+    const firstPass=held?.key==='phones'?!held.replay:plane.shuttle.fresh('phones');
     if(!firstPass||reduced||!view||!around||ahead>1.26||ahead<-.12||soundP>.27||soloAt!=null||
       (plane.busy&&plane.inspect().flight!=='phones'))forecast=0;
-    else if(towards&&ahead>.021)forecast=5;
+    else if(towards&&ahead>.021)forecast=drizzleClock.duration;
     else if(ahead<.021)forecast=Math.max(0,forecast-dt);
-    const drizzle=.66*ease((1.26-ahead)/1.11)*ease(forecast/1.36)*ease((.27-soundP)/.06);
+    const drizzle=.66*ease((1.26-ahead)/1.11)*ease(forecast/drizzleClock.release)*ease((.27-soundP)/.06);
     foley.reduce(!allowMotion);
     foley.tick(dt,time,soundP,around,view,drizzle);
     const pulse=live&&!reduced&&broadcast.playing==='echo'&&activeStop('cane',1.56);
@@ -158,6 +158,7 @@ export function createScore({plane,devices,scene,camera,settings,practical,broad
     get relayActive(){return autoWall},interrupt(){if(autoWall)stop()},
     cue,steps,beam:prints.signal,gel:prints.gel,get depth(){return camera.position.z},
     reduce(value){reduced=value;foley.reduce(value);if(reduced){stop();gate=0;}},
+    get solo(){return foley.solo},
     get rain(){return foley.rain},
     get travel(){return travel},
     hit:(id,p,camera,lens)=>ready?(keys.hit(id,p)??foley.hit(id,p,camera,lens)):null,

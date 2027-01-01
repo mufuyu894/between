@@ -1,4 +1,4 @@
-import {shortplay} from './shortplay.js';
+import {clinic} from './clinic.js';
 import {gameSound} from './game-sound.js';
 import {peaks} from './sample-peaks.js';
 
@@ -19,11 +19,11 @@ const sounds=[
 const study=[
   ['Rain','rain.jpg',null],['Frying','fry.jpg',null]
 ];
-const subjects=['Overview','Gameplay','Sound Lab','Design Notes'];
+const subjects=['Play excerpt','Game footage','Compare sounds','Making of'];
 const num=i=>String(i+1).padStart(2,'0');
 const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 
-export function arcade({root,asset,el,button,demo}){
+export function arcade({root,asset,el,button}){
   const art=f=>asset(f.startsWith('channels/')?'content/'+f:'content/arcade/'+f);
   const channel=f=>asset('content/channels/'+f);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -52,10 +52,11 @@ export function arcade({root,asset,el,button,demo}){
     delete root.dataset.demo;
     const moveFocus=screen.contains(document.activeElement);
     clear();at=i;root.dataset.mode=i;
-    sky.src=art(['meadow.png','forest.png','ice.png','meadow.png'][i]);
+    if(i)sky.src=art([null,'forest.png','ice.png','meadow.png'][i]);
     tabs.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===at)));
     screen.setAttribute('aria-label',subjects[i]);screen.setAttribute('role','region');
-    [overview,gameplay,lab,notes][at]();
+    if(at===0)cleanup=clinic({screen,asset,el,button,recording:()=>show(1)});
+    else [null,gameplay,lab,notes][at]();
     screen.scrollTop=0;root.scrollTop=0;if(moveFocus)root.focus({preventScroll:true});
   }
   const lead=(over,title,actions='')=>'<div class="ac-lead"><div><div class="ac-kicker">'+over+'</div><h2>'+title+'</h2></div>'+actions+'</div>';
@@ -65,24 +66,6 @@ export function arcade({root,asset,el,button,demo}){
       const b=button(s,()=>run(i),'ac-pick');host.append(b);b.setAttribute('aria-pressed',String(i===selected));return b;
     });
     return i=>set.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
-  }
-  function overview(){
-    screen.innerHTML='<div class="ac-cover">'+
-     '<div class="ac-hero" aria-hidden="true"><div class="ac-pulse"><i></i><i></i><i></i><b></b></div><img alt="" class="ac-man"><div class="ac-shadow"></div></div>'+
-     '<div class="ac-cover-text"><div class="ac-kicker">SOUND PUZZLE &nbsp; / &nbsp; UNITY &nbsp; / &nbsp; 1 PLAYER</div>'+
-     '<h1><span>Put on Your</span> <strong>Headphones</strong> <em>and Collapse This World</em></h1>'+
-     '<p>Is that rain or a frying pan? Put on your headphones, choose a different source for a sound and tune it until the world changes.</p>'+
-     '<button type="button" class="ac-start"><i></i> Try tape speed</button></div></div>';
-    $('.ac-man').src=art('player.png');$('.ac-start').onclick=play=playDemo;
-  }
-  function playDemo(){
-    clear();at=-1;root.dataset.mode='demo';root.dataset.demo='1';
-    sky.src=art('meadow.png');
-    tabs.forEach(t=>t.setAttribute('aria-pressed','false'));
-    screen.setAttribute('role','region');screen.setAttribute('aria-label','Tape speed');
-    cleanup=shortplay({screen,art,el,button,exit:()=>show(0)});
-    root.scrollTop=0;screen.scrollTop=0;
-    root.focus({preventScroll:true});
   }
   function gameplay(){
     screen.innerHTML='<div class="ac-sheet">'+lead('IN-GAME RECORDING','Gameplay','<div class="ac-counter"></div>')+
@@ -301,7 +284,7 @@ export function arcade({root,asset,el,button,demo}){
     step=d=>write((note+d+3)%3);write(note);
   }
   function keys(e){
-    if(at===-1||root.querySelector('.ac-full')||e.target.closest?.('.readout'))return;
+    if(at<=0||root.querySelector('.ac-full')||e.target.closest?.('.readout'))return;
     if(e.altKey||e.ctrlKey||e.metaKey||(e.target.tagName==='INPUT'&&!/^[1-4]$/.test(e.key)))return;
     const k=e.key;
     if(k==='ArrowRight'||k==='ArrowLeft'){
@@ -312,7 +295,7 @@ export function arcade({root,asset,el,button,demo}){
       e.preventDefault();step(k==='ArrowDown'?1:-1);
     }else if(play&&(e.code==='Space'||e.key==='Enter')&&e.target.tagName!=='BUTTON'){e.preventDefault();play();}
   }
-  document.addEventListener('keydown',keys);if(demo)playDemo();else show(0);
+  document.addEventListener('keydown',keys);show(0);
   return ()=>{document.removeEventListener('keydown',keys);root.tabIndex=oldTarget;delete root.dataset.demo;clear()};
 }
 

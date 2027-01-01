@@ -53,7 +53,19 @@ export function makeReels(device){
   const leader=returnPath(takeup,strip);
   takeup.parent.add(coil,leader);
   device.pickMeshes.push(coil,leader);
-  device.reelMeshes=[feed,takeup,pack,coil,part('feed_holder'),part('takeup_holder')].filter(Boolean);
+  // Trace the two outer flanges, including the open take-up reel. These
+  // discs exist only on the ink pass and never enter picking or lighting.
+  device.reelMeshes=[feed,takeup].map(spool=>{
+    const geo=spool.geometry;
+    geo.computeBoundingBox();
+    const span=geo.boundingBox.getSize(new T.Vector3());
+    const disc=new T.Mesh(new T.CylinderGeometry(1,1,1,64),spool.material);
+    disc.rotation.z=Math.PI/2;
+    disc.scale.set(span.y/2,span.x,span.z/2);
+    geo.boundingBox.getCenter(disc.position);
+    disc.layers.disableAll();spool.add(disc);disc.updateMatrixWorld(true);
+    return disc;
+  });
   device.movingMount=true;
 
   // Only scroll the strip's perforations. Rotating the entire film mesh

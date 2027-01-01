@@ -1,3 +1,4 @@
+import {alteredLobby,hotelViews} from '../hotel-views.js';
 import {guestroom,cinema,listening,archive} from './programmes.js';
 import {arcade} from './arcade.js';
 import {order,programmes,numberOf,previews,workNotes,previewURL,journalLoop} from '../catalog.js';
@@ -51,7 +52,7 @@ function directory({root,el,button,asset,go}){
   const sound=el('audio');sound.preload='none';
   const listen=button('',()=>{
     if(!sound.paused){sound.pause();return;}
-    window.channelZero.pause();
+    window.channelZero.yieldSound();
     if(!sound.src)sound.src=asset(previews[selected].audio);
     sound.play().catch(()=>{if(sound.error)listen.textContent='Audio unavailable';});
   },'listen-preview');
@@ -119,7 +120,9 @@ function directory({root,el,button,asset,go}){
       if(previews[selected].frames[frameNo]!==shot||!picture.parentNode)return;
       picture.replaceWith(incoming);picture=incoming;scan(incoming);
     };
-    incoming.src=url;
+    if(shot.image===hotelViews[0][3]){
+      alteredLobby().ready.then(stage=>{incoming.src=stage?stage.toDataURL('image/jpeg',.97):url;});
+    }else incoming.src=url;
     clip.pause();clip.hidden=hold.hidden=!shot.clip;
     if(shot.clip){
       clip.poster=url;clip.src=asset(previewURL(clip,shot.clip));hold.textContent='▶︎ Play';

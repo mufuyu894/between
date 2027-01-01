@@ -15,7 +15,7 @@ const caneSound={src:ch('cane.mp3'),gain:.92,loop:true,resume:true,meterScale:9}
 // [centre X, centre Y, width] on the 854 × 480 source, before / after the cut.
 // The four bottom apertures partition one continuous strip in capture order.
 export const filmPrint={
-  cut:5.87,
+  cut:172/30, // First matted frame, original 30 fps transfer starts at source frame 121.
   windows:{
     'low-center-crt':[[425,215,684],[294,230,278]],
     'low-left-crt-tail':[[107,327,213.5],[107,210,213.5]],
@@ -33,7 +33,7 @@ export const programmes={
     video:ch('listen.mp4'),audio:ch('audition.wav'),module:'arcade',type:'Game / Sound',accent:'#ef976c',
     note:'Choose a scene or compare two recordings in the Sound Lab.'},
   room:{title:'404 Guestroom Rules',short:'Guestroom',main:'large-404',art:'room',tag:'BETWEEN',
-    image:ch('passage.jpg'),alternate:ch('change.jpg'),imageAlt:'Guestroom corridor',video:ch('corridor.mp4'),
+    image:ch('floor-four.png'),alternate:ch('change.jpg'),imageAlt:'Guestroom corridor',video:ch('corridor.mp4'),
     module:'guestroom',type:'Game / Observation',accent:'#edb971',
     note:'Switch between inputs A and B to compare the same corridor. Watch the lights in the recording.'},
   wall:{title:'THE WALL',short:'The Wall',main:'low-center-crt',art:'wall',tag:'BETWEEN',
@@ -145,7 +145,7 @@ export const bindings={
   'night-lp':{enabled:true,project:'about',type:'action',label:'PLAY  33⅓',activeLabel:'STOP',animation:{preset:'status'},
     record:'Windows Lit',sound:{src:'content/records/windows-lit.m4a',sample:true,gain:.79,lead:.80}},
   ...Object.fromEntries(Object.entries(programmes).map(([id,p])=>[p.main,{...main(id),onGlass:order.includes(id)}])),
-  'field-west-screen':{...main('phones'),onGlass:true,label:'WATCH'},
+  'field-west-screen':{...main('phones'),label:'PLAY GAME'},
   'large-404':{...main('room'),onGlass:true,label:'COMPARE'},
   'archive-index':{project:'home',enabled:true,type:'directory',display:{kind:'plate',art:'directory',crt:{clarity:1,lines:.82,snow:.44}},label:'PROJECTS'},
   'archive-film':{...ambient('phones'),display:picture(homeMedia('phones-meadow.jpg'),{
@@ -169,7 +169,7 @@ export const bindings={
   ...cameraBank,
   'east-transport':{label:'SLIDES',activeLabel:'HOLD'},
   'air-vcr':{label:'SLIDES',activeLabel:'HOLD'},
-  'west-playback':{...ambient('room'),display:picture(ch('passage.jpg'),{deck:[ch('passage.jpg'),ch('change.jpg')],ident:'A / B'})},
+  'west-playback':{...ambient('room'),display:picture(ch('floor-four.png'),{deck:[ch('floor-four.png'),ch('change.jpg')],ident:'A / B'})},
   'west-transfer':{project:'room',links:[{id:'field-glass-21',effect:'transport'},{id:'west-playback',effect:'transport'}]},
   'low-left-crt':{...ambient('wall'),display:picture(homeMedia('wall-title.jpg'),{deck:[homeMedia('wall-title.jpg'),homeMedia('wall-double.jpg')],interval:7,fit:'contain'})},
   'low-right-snow':{project:'wall',type:'action',label:'WIND',projector:true,enabled:true},

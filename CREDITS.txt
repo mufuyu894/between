@@ -1,4 +1,4 @@
-BETWEEN  /  Analog Media Tower  /  08.7
+BETWEEN  /  Analog Media Tower  /  08.13
 
 Film, recordings, stills and gameplay from the artist's archive.
 Code, procedural details, labels and animation developed with OpenAI Codex.
@@ -34,8 +34,7 @@ The Wall paper insert uses three stills from the supplied film archive.
 08.0 / BILINGUAL EDITION
 The four original works are the creator's own. The Wall features other performers.
 The third-person footage of The Ear of the Blind Cane was filmed by another person.
-The separate Tape Speed exercise uses excerpts A and B from the existing gameplay recordings.
-It was built with OpenAI Codex for the website. This package does not contain the original Unity game.
+The sound comparison uses excerpts A and B from the supplied gameplay recordings.
 
 08.1 / WIDE VISION
 The 404 receiver, walnut cabinet, control rail and curved glass are a custom
@@ -88,3 +87,40 @@ Channel Zero, original instrumental generated for BETWEEN with OpenAI Sound.
 46.8 seconds, stereo. The web transfer retains the closing bell decay.
 The entrance and the VCR share one track. The existing portfolio recordings
 and phonograph selections retain their own credits above.
+
+BETWEEN / Project scores (08.11)
+The original 08.7 tower and Channel Zero return at the opening and index.
+Four original instrumental pieces generated with OpenAI Sound for this project,
+edited, spatially mixed and mastered for continuous playback.
+01   Split Rain        Headphones
+02   Night Porter      404 Guestroom
+03   Ask Again         The Wall
+04   After the Tap     The Ear of the Blind Cane
+The above scores yield to the films, original recordings and turntables.
+
+08.12 / Receiver update
+The fourth-floor corridor, closed guestroom door and lift interior are
+original supplied 404 game assets. The door is composited at runtime.
+THE WALL uses a silent 55.03 s excerpt of the supplied film (04.033 to
+59.067). The reel still drives the separate 96-frame contact print.
+The tape monitor reads the playing field recording in real time.
+
+
+08.13 / Clinic and channel controls
+The Headphones clinic is a browser adaptation of one tutorial puzzle. The
+stage sprites, five sound sources, pan recording and animation data come
+from the supplied game project. The sixteen walking frames were rendered
+from the original animated player model in Blender. The web controls,
+camera and sound attenuation are adapted for short desktop and touch play.
+The source project and the Unity runtime are excluded.
+The masked receptionist comes from the supplied 404 artwork, composited
+behind the reception counter using its original scene coordinates.
+
+08.14 / Fold-out posters
+These five double-sided prints pair illustrated covers with project notes
+and a designer profile. They use custom typography, paper textures and
+folding geometry. The Headphones cover was drawn procedurally. New cover
+illustrations for 404, The Wall, Blind Cane and the profile were created
+with OpenAI image generation. They are illustrations, not documentary
+photographs or portraits of the designer. The backs include supplied
+project materials. The Blind Cane audio excerpt is from the field recording.

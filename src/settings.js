@@ -60,7 +60,7 @@ const fields={
 };
 const names={outline:'悬停轮廓 / Hover',projector:'放映机 / THE WALL',show:'On air / Phase 06.5',browse:'Browse / navigation',camera:'Camera & response', light:'Lighting', signal:'CRT signal', lens:'Post-processing', enter:'Screen entry'};
 const pref='resolution.analog-tower.preferences.';
-const key=pref+'087';
+const key=pref+'0814';
 const previous=['078','077','076','075','074','065','064'];
 const copyDefaults=()=>JSON.parse(JSON.stringify(defaults));
 
@@ -100,7 +100,7 @@ export function getSettings(){
   const settings=copyDefaults();
   if(applySettings(settings,readKey(key)))return settings;
   // Borrow an earlier setup, and only write the current edition's key.
-  for(const v of ['086','085']){
+  for(const v of ['0813','0812','0811','087','086','085']){
     if(applySettings(settings,readKey(pref+v))){
       if(settings.show.bootTime===3.24)settings.show.bootTime=defaults.show.bootTime;
       return settings;
@@ -275,7 +275,7 @@ export function connectTuner(settings,onChange,deviceControls){
           return;
         }
         Object.assign(settings.outline,old);inputs.forEach(refresh=>refresh());
-        onChange('outline');message.textContent='已载入旧轮廓。保存后只会影响 08.7。';
+        onChange('outline');message.textContent='已载入旧轮廓。保存后只会影响 08.14。';
       };
       buttons.append(restore);
       details.append(buttons,message);

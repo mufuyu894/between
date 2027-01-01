@@ -1,3 +1,4 @@
+import {hotelViews,fourthFloor,alteredLobby} from './hotel-views.js';
 import {recording} from './modules/cane-peaks.js';
 import * as T from 'three';
 import {order,programmes,numberOf,previewURL,journalLoop,filmPrint} from './catalog.js';
@@ -185,6 +186,8 @@ export function createPlates(devices,signals,reduced){
       }
       return videos.get(src);
     }
+    if(src===hotelViews[0][3])return alteredLobby();
+    if(src===hotelViews[1][2])return fourthFloor();
     if(!images.has(src)){const i=new Image();i.src=asset(src);images.set(src,i);}
     return images.get(src);
   }
@@ -273,9 +276,9 @@ export function createPlates(devices,signals,reduced){
     const {device,screen}=it,id=device.id;
     const show=img=>drawSource(g,img,null,'contain',screen.width/screen.height);
     if(id==='large-404'){
-      const a=media('image',live.index?'content/home/room-desk.jpg':programmes.room.image);
-      const b=media('image',live.index?'content/home/room-anomaly.jpg':programmes.room.alternate);
-      if(!a.naturalWidth||!b.naturalWidth)return false;
+      const [,,before,after]=hotelViews[live.index];
+      const a=media('image',before),b=media('image',after);
+      if(!a.width||!b.width||a.complete===false||b.complete===false)return false;
       // The same inset on both inputs protects the extreme corners
       // behind the curved mask without changing the comparison line UV.
       const safe=device.config.model==='hotel81'?hotelSafe:1;
@@ -283,7 +286,14 @@ export function createPlates(devices,signals,reduced){
         g.save();g.translate(W*(1-safe)/2,H*(1-safe)/2);g.scale(safe,safe);
         // The new plates are 3:2. Only trim their upper and lower margins
         // so the 16:9 split keeps the same aperture on both sides.
-        if(img===b&&safe<1)drawSource(g,img,null,'cover',screen.width/screen.height);
+        if(live.index===0){
+          // Keep the two clerks and the countertop aligned as the split travels.
+          if(img===a)g.drawImage(img,-.05*W,-.025*H,1.05*W,1.05*H);
+          else g.drawImage(img,0,-.13*H,1.072*W,1.271*H);
+        }else if(img===b&&live.index===1){
+          const h=img.width*9/16;
+          g.drawImage(img,0,Math.max(0,(img.height-h)*.2),img.width,h,0,0,W,H);
+        }else if(img===b&&safe<1)drawSource(g,img,null,'cover',screen.width/screen.height);
         else show(img);
         g.restore();
       };
@@ -332,7 +342,10 @@ export function createPlates(devices,signals,reduced){
       if(!fieldSound){fieldSound=new Audio(asset(device.config.recording));fieldSound.preload='metadata';}
       watching.video=fieldSound;watching.paused=true;
     }
-    if(device.id==='large-404'){watching.frames=2;watching.split=.5;}
+    if(device.id==='large-404'){
+      watching.frames=hotelViews.length;watching.index=1;watching.split=.5;
+      for(const [,,a,b] of hotelViews){media('image',a);media('image',b);}
+    }
     return watching;
   }
   function update(time,flying=false,rate=1){
@@ -362,7 +375,7 @@ export function createPlates(devices,signals,reduced){
       const guide=a.art==='directory';
       // Refresh both edges of the hover even for a paused video or reduced motion.
       if(a.art==='coin-op'||(a.kind==='plate'&&!guide)){
-        const activeTitle=!!u.legendPlate.value;
+        const activeTitle=!!u.legendPlate.value||!!device.introLocked;
         if(it.titleInUse!==activeTitle){
           it.titleInUse=activeTitle;it.last=-100;it.drawn=false;
         }

@@ -13,7 +13,7 @@ const legends={
   SLIDES:'放映幻灯片',HOLD:'定格',LISTEN:'收听',MUTE:'静音',TUNE:'调频',
   'VIEW FILE':'查看资料',SELECT:'选择'
 };
-const icons={watch:'▶',take:'✛',control:'↻',replay:'↶'};
+const icons={print:'✛',watch:'▶',take:'✛',control:'↻',replay:'↶'};
 export function makeStamp(hint){
   const glass=makeGlassLabel();
   const m=new T.Matrix4(),box=new T.Box3(),xy=new T.Vector2();

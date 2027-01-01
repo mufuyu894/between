@@ -1,11 +1,11 @@
 import {chinese} from './zh.js';
 
-const preference='between.lang.087';
+const preference='between.lang.0813';
 let zh=false;
 if(typeof document!=='undefined'){
  const query=new URLSearchParams(location.search).get('lang');
  let saved;
- try{saved=localStorage.getItem(preference)||localStorage.getItem('between.lang.086')||localStorage.getItem('between.lang.085')||localStorage.getItem('between.lang.084')||localStorage.getItem('between.lang.083')||localStorage.getItem('between.lang.082')||localStorage.getItem('between.lang.08')}catch{}
+ try{saved=localStorage.getItem(preference)||localStorage.getItem('between.lang.0812')||localStorage.getItem('between.lang.0811')||localStorage.getItem('between.lang.087')||localStorage.getItem('between.lang.086')||localStorage.getItem('between.lang.085')||localStorage.getItem('between.lang.084')||localStorage.getItem('between.lang.083')||localStorage.getItem('between.lang.082')||localStorage.getItem('between.lang.08')}catch{}
  const start=document.documentElement.dataset.start;
  zh=(query||start||saved||'en').toLowerCase().startsWith('zh');
 }

@@ -99,7 +99,6 @@ function printing(kind){
       type('W I D E   V I S I O N',.006,.143,11,ink);
       type('CHANNEL',-.152,.053,9);
       type('TONE',.106,.060,8);type('VOLUME',.168,.060,8);
-      for(let i=0;i<4;i++)type(String(i+1),-.073+i*.037,.111,8,silver);
       for(let i=-10;i<=10;i++){
         c.save();c.translate(-.152,.102);c.rotate(i*.2);paint(silver,0,.045,.0016,i%5?.003:.006);c.restore();
       }

@@ -1,3 +1,4 @@
+import {entrancePlate,entranceDuration} from './entrance.js';
 import {makeBrake} from './shuttle.js';
 import {tr} from './locale.js';
 import {stations} from './stack-layout.js';
@@ -52,6 +53,38 @@ export function createBroadcast(scene,devices,settings,reduced,replay){
   for(const [id,entries] of Object.entries(routes)){
     routeMap.set(id,new Map(entries.map(([name,t])=>[devices.get(name),t]).filter(([d])=>d)));
   }
+  // Project through the original tube glass. The directory keeps its live
+  // hit area, and every receiver continues to run its own decoder below.
+  const origin=tubes.find(t=>t.device.id==='main-crt')?.point;
+  const projector=new T.Vector3();
+  const top=new Set([...routes.start.map(([id])=>id),'east-sweep']);
+  const receivers=origin?tubes.filter(t=>top.has(t.device.id)):[];
+  for(const t of receivers)t.lag=.19*t.point.distanceTo(origin);
+  let plate=null;
+  function entrance(){
+    if(boot<1||!origin)return;
+    if(slot==='entrance'){cancel();return;}
+    plate??=entrancePlate();
+    slot='entrance';age=0;lastPulse=[];
+  }
+  function transmitEntrance(camera){
+    const duration=reduced?1.65:entranceDuration;
+    if(age>=duration||!origin||Math.abs(camera.position.y-origin.y)>1.46){
+      cancel();return;
+    }
+    projector.set(origin.x,origin.y,camera.position.z);
+    const image=plate.paint(age,reduced);
+    for(const {device:d,u,lag} of receivers){
+      const delay=reduced?0:lag;
+      const mix=ramp(0,reduced?.18:.31,age-delay)*
+        (1-ramp(duration-(reduced?.28:.65),duration,age+delay*.7));
+      if(mix<.001)continue;
+      u.gate.value.copy(projector);u.master.value=image;u.mosaic.value=mix;
+      d.onWall=true;
+      if(!reduced)u.burst.value=.21*ramp(.02,.12,age-delay)*(1-ramp(.12,.28,age-delay));
+      if(mix>.2)lastPulse.push(d.id);
+    }
+  }
   function setBoot(f){
     boot=f;skip.hidden=f===1;document.body.classList.toggle('starting',f<1);
   }
@@ -62,9 +95,10 @@ export function createBroadcast(scene,devices,settings,reduced,replay){
   function begin(short=false){
     const off=reduced||!settings.show.powerOn;
     const p=title.begin(short===true,settings.show.bootTime,off);
+    slot=null;
     brake.reset();
     if(p===1){end();return false}
-    slot=null;first=true;setBoot(p);return true;
+    first=true;setBoot(p);return true;
   }
   begin(title.seen&&!replay);
   skip.onclick=end;
@@ -74,11 +108,14 @@ export function createBroadcast(scene,devices,settings,reduced,replay){
     const distance=e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?innerHeight*.87:1);
     if(brake.push(distance,e.timeStamp))end();
   },{passive:false});
-  window.addEventListener('keydown',e=>{if(boot<1&&e.key==='Escape')end()});
+  window.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    if(boot<1)end();else if(slot==='entrance')cancel();
+  });
   function cancel(){slot=null;}
   function trigger(name){
     if(!enabled()||boot<1||!routeMap.has(name))return;
-    if(slot===name){cancel();return;}
+    if(slot===name||slot==='entrance'&&name==='start'){cancel();return;}
     age=0;slot=name;lastPulse=[];
   }
   function prepare(dt,time,camera){
@@ -90,7 +127,8 @@ export function createBroadcast(scene,devices,settings,reduced,replay){
     }
     if(slot){
       age+=dt*cfg.tempo;
-      if(!enabled()||age>10.6||Math.hypot(camera.position.y-gates[slot].y,camera.position.x-gates[slot].x)>3.58)cancel();
+      if(slot!=='entrance'&&(!enabled()||age>10.6||
+        Math.hypot(camera.position.y-gates[slot].y,camera.position.x-gates[slot].x)>3.58))cancel();
     }
     const bus=routeMap.get(slot),release=1-ramp(9.28,10.53,age);
     let active=false,echoFrame;
@@ -118,6 +156,7 @@ export function createBroadcast(scene,devices,settings,reduced,replay){
         }else if(!fixed){active=true;u.master.value=film.master;}
       }
     }
+    if(slot==='entrance')transmitEntrance(camera);
     film.update(time,dt,cfg,active,reduced);
     for(const {d,delay} of machines){
       d.powerUp=ramp(delay,delay+.31,boot);
@@ -159,9 +198,14 @@ export function createBroadcast(scene,devices,settings,reduced,replay){
       if(u.ignition.value<.26)temporary(d.screen.led,'visible',false);
       else if(u.mosaic.value>.02||u.lockIn.value>.02)temporary(d.screen.led,'visible',true);
     }
+    if(slot==='entrance'){
+      // The hovered pointer may still be over the card that started it.
+      // Keep the projected logo clear until the broadcast has faded.
+      for(const {u,device} of receivers)if(device.id==='main-crt')u.legendLight.value=0;
+    }
     bounce.update(time,dt,tubes,camera,settings.show);
   }
-  return {begin,end,cancel,trigger,before,prepare,finish,
+  return {begin,end,cancel,trigger,entrance,before,prepare,finish,
     reduce(value){reduced=value;if(value){cancel();if(boot<1)end()}},
     get age(){return age},get boot(){return boot},get playing(){return slot},get enabled(){return enabled()},
     inspect(){
