@@ -1260,12 +1260,20 @@ html:lang(zh) #receiver .archive .spine-title{font:800 clamp(21px,2vw,47px)/1.06
 #receiver .archive .spine-title small{margin:.48em 0 0;font-size:clamp(10px,.88vw,17px);color:var(--paint);letter-spacing:.07em}
 #receiver .archive .spine-label i{color:var(--paint);font:normal clamp(15px,1.45vw,32px)/1 Georgia;margin:0 1.1vw}
 #receiver .archive .cassette-spine:is(:hover,:focus-visible) .spine-label{filter:brightness(1.1)}
-#receiver .archive .vacant{
- display:flex;justify-content:space-between;align-items:center;margin-top:1.2vh;padding:0 1.8vw;
- height:clamp(36px,5.2vh,64px);color:#b29b80;
+#receiver .archive .cv-slot{
+ display:flex;align-items:center;margin-top:1.2vh;
  background:#181411;box-shadow:inset 0 4px 9px #080604,0 1px 0 #b4916352;
 }
-#receiver .archive .vacant span{font:700 clamp(11px,.93vw,17px)/1 "Courier New",var(--cjk);text-transform:uppercase;letter-spacing:.125em}
+#receiver .archive .cv-slot a{
+ display:flex;align-items:center;gap:.6em;min-height:clamp(44px,5.8vh,72px);padding:0 clamp(10px,1.55vw,32px);
+ font:700 clamp(13px,1.07vw,20px)/1.4 "Courier New",var(--cjk);text-decoration:none;
+ letter-spacing:.04em;color:#ffdfaf;white-space:nowrap;
+}
+#receiver .archive .cv-view{flex:1}
+#receiver .archive .cv-view:after{content:"↗";color:#ecad73}
+#receiver .archive .cv-download:before{content:"↓";color:#ecad73}
+#receiver .archive .cv-slot a:is(:hover,:focus-visible){color:#fff2d6;background:#d7a6651a;text-decoration:underline;text-underline-offset:.22em}
+#receiver .archive .cv-slot a:focus-visible{outline:2px solid #ecad73;outline-offset:-2px}
 @media(max-width:960px){
  #receiver .programme.archive{grid-template-columns:1fr;align-content:start;padding-inline:2.2vw;gap:3.6vh}
  .archive .identity{gap:6vw}
@@ -1281,7 +1289,7 @@ html:lang(zh) #receiver .archive .spine-title{font:800 clamp(21px,2vw,47px)/1.06
  #receiver .archive .catalogue-heading .rewind{font-size:10px}
  #receiver .archive .spine-title,html:lang(zh) #receiver .archive .spine-title{padding-left:2.9vw;font-size:clamp(18px,4.3vw,30px)}
  #receiver .archive .spine-label i{margin-inline:1.6vw}
- #receiver .archive .vacant{padding-inline:4vw}
+ #receiver .archive .cv-slot a{gap:.35em;letter-spacing:0}
  #receiver .archive .spine-label{height:clamp(55px,13vw,76px)}
 }
 @media(prefers-reduced-motion:reduce){

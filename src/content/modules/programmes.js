@@ -227,9 +227,14 @@ export function archive(c){
     shell.append(el('b','',numberOf(key)),image,text,el('i','','▶'));
     b.append(shell);list.append(b);
   }
-  // No upload or dead download control until a public résumé is chosen.
-  const empty=el('div','vacant');
-  empty.append(el('span','','Résumé'),el('span','','Empty slot'));list.append(empty);
+  const cv=el('div','cv-slot'),file='Shijie-Bian-CV.pdf';
+  const view=el('a','cv-view','View CV'),download=el('a','cv-download','Download PDF');
+  view.href=download.href=asset(file);
+  view.type=download.type='application/pdf';
+  view.hreflang=download.hreflang='en';
+  view.target='_blank';view.rel='noopener noreferrer';
+  download.download=file;
+  cv.append(view,download);list.append(cv);
   root.append(side,list);
   return ()=>{clearTimeout(timer);window.removeEventListener('between-language',dress)};
 }

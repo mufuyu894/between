@@ -12,8 +12,8 @@ const copy={
  'Copied':'已复制',
  'Select and copy':'请选中复制',
  'View profile poster':'查看个人海报',
- 'Résumé':'履历',
- 'Empty slot':'空槽',
+ 'View CV':'查看英文简历',
+ 'Download PDF':'下载 PDF',
  'The clinic is a playable browser adaptation of a Unity puzzle. The five posters combine project materials, original typesetting and four illustrations generated with OpenAI tools.':'诊室试玩改编自 Unity 游戏的一段谜题。五张海报使用项目素材、独立排版及四幅通过 OpenAI 工具生成的插画。',
 
  'The window is still there. Look at the two doors closest to you. What is hanging from them?':'窗户还在。看看离你最近的两扇门，上面挂了什么？',
