@@ -124,3 +124,9 @@ illustrations for 404, The Wall, Blind Cane and the profile were created
 with OpenAI image generation. They are illustrations, not documentary
 photographs or portraits of the designer. The backs include supplied
 project materials. The Blind Cane audio excerpt is from the field recording.
+
+08.15 / English print edition and profile
+The five English covers and liner notes use the same illustrations and
+source records as their Chinese counterparts. The lettering and layouts
+were set separately with Canvas, Barlow Condensed and Fraunces. Codex
+assisted with translation, typesetting code and the profile interface.

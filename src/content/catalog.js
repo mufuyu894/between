@@ -46,7 +46,7 @@ export const programmes={
       fps:24,art:'fieldRecording',crt:{...screenCRT,power:.72}},
     image:ch('body.jpg'),imageAlt:'Field recording with the cane',audio:caneSound.src,module:'listening',type:'Sound art',accent:'#a4c6a6',
     note:'Play the full sound piece. Use the tape deck above the screen to listen with the meters and speaker in view.'},
-  about:{title:'Tape index',short:'Tape index',main:'terminal',art:'about',tag:'BETWEEN',module:'archive',type:'Archive',accent:'#e8ac73'}
+  about:{title:'Profile',short:'Profile',main:'terminal',art:'about',tag:'BETWEEN',module:'archive',type:'Archive',accent:'#e8ac73'}
 };
 export const numberOf=id=>id==='home'?'00':id==='about'?'05':!order.includes(id)?'–':String(order.indexOf(id)+1).padStart(2,'0');
 // The programme guide keeps a separate short listening sample.

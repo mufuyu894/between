@@ -1,3 +1,4 @@
+import {printFile} from '../../print-assets.js';
 import {fourthFloor,alteredLobby} from '../hotel-views.js';
 import {recording} from './cane-peaks.js';
 import {order,programmes,numberOf,previews} from '../catalog.js';
@@ -162,14 +163,40 @@ export function listening(c){
 
 export function archive(c){
   const {root,el,asset,button,go}=c;
-  const side=el('section','liner'),list=el('section','tapes');
-  side.append(el('small','','BETWEEN    /    End of tape'),el('h1','','Tape index'),
-    el('div','notes','Four works on game, film and sound. Select a tape to revisit a work, or rewind to the top of the tower.'),
-    button('↖  Rewind to home',()=>go('home',false),'rewind'));
+  const side=el('section','author-file'),list=el('section','tapes');
+  const identity=el('div','identity'),byline=el('div','byline');
+  const cover=el('img'),jacket=button('',()=>c.readProfile(jacket),'jacket');
+  cover.alt='';jacket.setAttribute('aria-label','View profile poster');
+  const dress=()=>{cover.src=printFile('ink4f.webp')};
+  dress();window.addEventListener('between-language',dress);
+  jacket.append(cover);
+  const education=el('p','education');
+  education.append(el('span','','Xiamen University'),el('span','','Digital Media Art · Class of 2027'));
+  byline.append(el('small','','Game & Interaction Design'),el('h1','','Shijie Bian'),education);
+  identity.append(jacket,byline);
+  const contact=el('div','correspondence'),address=el('a','address','menpo577flr@163.com');
+  address.href='mailto:'+address.textContent;
+  address.setAttribute('aria-label','Write to me');
+  let timer;
+  const copy=button('Copy email',async()=>{
+    clearTimeout(timer);
+    try{
+      await navigator.clipboard.writeText(address.textContent);
+      copy.textContent='Copied';
+    }catch{
+      const selection=window.getSelection(),range=document.createRange();
+      range.selectNodeContents(address);selection.removeAllRanges();selection.addRange(range);
+      copy.textContent='Select and copy';
+    }
+    timer=setTimeout(()=>{copy.textContent='Copy email'},2200);
+  },'copy-mail');
+  copy.setAttribute('aria-live','polite');
+  contact.append(address,copy);
+  side.append(identity,el('p','statement','I made two puzzle games in Unity and want to work in systems and gameplay design. I watch where players click first and where they hesitate, then rework the clues and controls.'),contact);
   const details=el('details');
   details.append(el('summary','','Production credits'),
     el('p','','Project recordings, film, sound and stills from the supplied archive. Tower built with Three.js. Codex assisted with code, procedural modelling and text drafts.'),
-    el('p','','Tape Speed is a browser exercise built with Codex using two gameplay recordings. It is separate from the original Unity game.'),
+    el('p','','The clinic is a playable browser adaptation of a Unity puzzle. The five posters combine project materials, original typesetting and four illustrations generated with OpenAI tools.'),
     el('p','','VCR and Tape, Boombox and CRT Television by vinish.dev. Adapted scale, materials and controls. VHS separated from the deck with new reels, shell details and labels.'),
     credit(el,'vinish.dev','https://vinish.dev/free-3d-models/retro-tech'),credit(el,'CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),
     el('p','','Cassette Player by Oday Abuzaeed, Poly Haven (CC0). Cassette extracted and relabelled.'),
@@ -184,12 +211,25 @@ export function archive(c){
     el('p','','I made all four works. I created both games independently.'),
     el('p','','The Wall was performed by others. I made the film, including its direction and editing.'),
     el('p','','For The Ear of the Blind Cane, someone else filmed the third-person shots. I made the rest of the work, including the sound recording and editing.'));
-  side.append(roles,details);
+  const notes=el('div','sleeve-notes');
+  notes.append(roles,details);
+  side.append(notes);
+  const heading=el('div','catalogue-heading');
+  heading.append(el('h2','','Portfolio'),button('↖  Rewind to home',()=>go('home',false),'rewind'));
+  list.append(heading);
   for(const key of order){
-    const p=programmes[key],b=button('',()=>go(key,true)),image=el('img');
+    const p=programmes[key],b=button('',()=>go(key,true),'cassette-spine'),image=el('img');
+    b.dataset.channel=key;
     image.alt='';image.src=asset(previews[key].frames[0].image);
-    const text=el('span','',previews[key].name);text.append(el('small','',p.type));
-    b.append(el('small','',numberOf(key)),image,text,el('i','','↗'));list.append(b);
+    const text=el('span','spine-title',key==='room'?'404 Guestroom':p.short);
+    text.append(el('small','',p.type));
+    const shell=el('span','spine-label');
+    shell.append(el('b','',numberOf(key)),image,text,el('i','','▶'));
+    b.append(shell);list.append(b);
   }
+  // No upload or dead download control until a public résumé is chosen.
+  const empty=el('div','vacant');
+  empty.append(el('span','','Résumé'),el('span','','Empty slot'));list.append(empty);
   root.append(side,list);
+  return ()=>{clearTimeout(timer);window.removeEventListener('between-language',dress)};
 }

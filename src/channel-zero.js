@@ -13,7 +13,7 @@
       if(requested)mix.start(false);
     }
   }
-  let starting=false,waiting=false,hasPlayed=false,backgroundStart=document.hidden;
+  let starting=false,automaticStart=false,waiting=false,hasPlayed=false,backgroundStart=document.hidden;
   let softFade=null;
   const samples=new Float32Array(512),spectrum=new Uint8Array(256),buttons=new Set();
   const bands=[1,2,4,7,12,29];
@@ -46,7 +46,9 @@
     for(const b of buttons){
       const face=b===by('open-sound');
       const name=mix?.title(zh())??(zh()?'零号频道':'Channel Zero');
-      const word=fault?(zh()?'重试':'Retry'):face?(requested?name:zh()?'开启声音':'Sound on'):(zh()?'音乐':'Music');
+      const hint=waiting&&!quiet&&(face||b===by('tower-sound'));
+      const word=hint?(face?(zh()?'轻点画面开启声音':'Tap anywhere for sound'):(zh()?'轻点有声':'Tap for sound')):fault?(zh()?'重试':'Retry'):face?(requested?name:zh()?'开启声音':'Sound on'):(zh()?'音乐':'Music');
+      b.toggleAttribute('data-standby',hint);
       b.setAttribute('aria-pressed',String(requested));
       b.title=(fault?(zh()?'重试':'Retry'):requested?(zh()?'暂停':'Pause'):(zh()?'播放':'Play'))+' · '+name;
       b.setAttribute('aria-label',b.title);
@@ -87,7 +89,7 @@
     if(manual){quiet=true;displaced=false;}
     mix?.stop(immediate||document.hidden);
     const id=++revision;
-    starting=waiting=backgroundStart=requested=fault=false;softFade=null;
+    starting=automaticStart=waiting=backgroundStart=requested=fault=false;softFade=null;
     cancelAnimationFrame(meterFrame);refresh();onRunning?.(false);meter=0;
     if(gain){
       const p=gain.gain,t=context.currentTime,v=p.value;
@@ -97,7 +99,11 @@
     else setTimeout(()=>{if(id===revision)track.pause()},120);
   }
   function play(rewind=false,consent=false,automatic=false){
-    if((quiet&&!consent)||document.hidden||((requested||starting)&&!rewind))return;
+    // A real gesture can replace an in-flight autoplay attempt. Old play
+    // promises are invalidated by revision, so a late rejection can't mute it.
+    if((quiet&&!consent)||document.hidden)return;
+    if(!rewind&&(requested||(starting&&(!automaticStart||automatic))))return;
+    automaticStart=automatic;
     const id=++revision;
     displaced=false;
     if(rewind)station='home';
@@ -122,7 +128,7 @@
     const audible=()=>{
       if(id!==revision)return;
       if(track.paused||document.hidden){pause(false,true);return;}
-      starting=false;requested=true;
+      starting=automaticStart=false;requested=true;
       if(!buffered){
         // If initial shader setup held up the play promise, the first
         // notes have run silently. Start at the head before fading up.
@@ -138,11 +144,10 @@
     // Keep play() and any user-initiated resume() in the same gesture.
     // Some engines leave resume() pending indefinitely on a fresh visit.
     try{
-      if(src&&context.state!=='running'&&!automatic)context.resume().catch(fail);
+      if(src&&context.state!=='running')context.resume().catch(fail);
       track.play().then(()=>{
         if(id!==revision)return;
         if(!src||context.state==='running'){audible();return;}
-        if(automatic)context.resume().catch(fail);
         const pending=()=>{if(context.state==='running')finish()};
         const timer=setTimeout(finish,550);
         function finish(){
@@ -183,24 +188,32 @@
   const lng=new URLSearchParams(location.search).get('lang')||document.documentElement.dataset.start||previous||'en';
   document.documentElement.lang=lng.toLowerCase().startsWith('zh')?'zh-CN':'en';
   wire(by('open-sound'));wire(by('tower-sound'));
-  // Let sound controls, recordings and the deck handle their own clicks
-  // first. A click on the ident itself never switches a running track off.
+  // Start on the first browser-recognised gesture, even before the 3-D
+  // tower is ready. Leave the actual sound switches in charge of themselves.
+  let ownsGesture=null;
   function unlock(e){
-    if(!e.isTrusted||quiet||document.hidden||(!waiting&&!starting))return;
+    if(!e.isTrusted||quiet||document.hidden||displaced||(!waiting&&!automaticStart))return;
+    const target=e.target;
+    if(target.closest?.('.station-sound,dialog,input,textarea,select,[contenteditable]'))return;
     if(e.type==='keydown'&&(e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||
-        ['Escape','Shift','Meta','Control','Alt','Tab'].includes(e.key)||
-        e.target.closest?.('button,a,input,textarea,select,[contenteditable]')))return;
-    if(starting){
-      if(src&&context.state!=='running')context.resume().catch(()=>{});
-    }else play();
+        ['Escape','Shift','Meta','Control','Alt','Tab'].includes(e.key)))return;
+    if(e.type==='pointerdown'&&(e.pointerType!=='mouse'||e.button>1))return;
+    if(e.type==='pointerup'&&e.pointerType==='mouse')return;
+    if(target===by('scene')&&ownsGesture?.(e))return;
+    play();
   }
-  window.addEventListener('click',unlock);
-  window.addEventListener('keydown',unlock);
-  // A touch drag has no click. A tap falls through to its own click target.
-  let swiping=false;
-  window.addEventListener('touchstart',()=>{swiping=false},{passive:true});
-  window.addEventListener('touchmove',()=>{swiping=true},{passive:true});
-  window.addEventListener('touchend',e=>{if(swiping)unlock(e)},{passive:true});
+  for(const name of ['pointerdown','pointerup','touchend','keydown','click']){
+    window.addEventListener(name,unlock,{capture:true,passive:true});
+  }
+  // Wheel alone normally does not grant activation. It can follow a
+  // previously granted interaction or a browser preference change.
+  let lastCheck=-Infinity;
+  window.addEventListener('wheel',e=>{
+    if(!waiting||e.timeStamp-lastCheck<1250)return;
+    lastCheck=e.timeStamp;
+    if(navigator.userActivation?.hasBeenActive||context?.state==='running'||
+        navigator.getAutoplayPolicy?.(track)==='allowed')unlock(e);
+  },{passive:true});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
       const fresh=!quiet&&!fault&&(requested||starting||waiting||backgroundStart);
@@ -221,7 +234,7 @@
     if((requested||starting||waiting)&&el!==track&&el instanceof HTMLMediaElement&&!el.muted&&el.volume>0)pause();
   },true);
   window.channelZero={wire,refresh,play,pause,toggle,yieldSound,get level(){return meter},
-    attach(create){factory=create;install();},
+    attach(create,owns){ownsGesture=owns;factory=create;install();},
     station(key){if(station===key)return;station=key;mix?.station(key);},
     restore(){if(displaced&&!quiet&&!document.hidden)play(false,false,true);},
     bind(beforePlay,update){standby=beforePlay;onRunning=update;if(requested)update(true);refresh()},

@@ -111,11 +111,9 @@ export function createProjectScore(ctx,home,master,refresh){
     start(rewind){
       active=true;clearTimeout(timer);token++;
       if(rewind){wanted='home';offsets.clear();}
-      if(wanted!=='home'&&current==='home'&&voices.size===1){
-        home.gain.cancelScheduledValues(ctx.currentTime);
-        home.gain.setValueAtTime(0,ctx.currentTime);
-      }
-      select(wanted,true);
+      // Keep the opening audible until the station cue is decoded.
+      // moveTo performs the crossfade once both sources are ready.
+      select(wanted,current===wanted);
     },
     stop(immediate){
       active=false;token++;pending=null;

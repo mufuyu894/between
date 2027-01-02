@@ -1,6 +1,21 @@
 import {arcadeZh} from './content/modules/arcade-zh.js';
 
 const copy={
+ 'Profile':'个人档案',
+ 'Shijie Bian':'卞仕杰',
+ 'Game & Interaction Design':'游戏与交互设计',
+ 'Xiamen University':'厦门大学',
+ 'Digital Media Art · Class of 2027':'数字媒体艺术 · 2027 届',
+ 'I made two puzzle games in Unity and want to work in systems and gameplay design. I watch where players click first and where they hesitate, then rework the clues and controls.':'我独立做了两款 Unity 解谜游戏，想从事系统和玩法策划。我喜欢坐在旁边看人试玩，看他们先点哪里、在哪儿犹豫，再回去改线索和操作。',
+ 'Write to me':'写邮件',
+ 'Copy email':'复制邮箱',
+ 'Copied':'已复制',
+ 'Select and copy':'请选中复制',
+ 'View profile poster':'查看个人海报',
+ 'Résumé':'履历',
+ 'Empty slot':'空槽',
+ 'The clinic is a playable browser adaptation of a Unity puzzle. The five posters combine project materials, original typesetting and four illustrations generated with OpenAI tools.':'诊室试玩改编自 Unity 游戏的一段谜题。五张海报使用项目素材、独立排版及四幅通过 OpenAI 工具生成的插画。',
+
  'The window is still there. Look at the two doors closest to you. What is hanging from them?':'窗户还在。看看离你最近的两扇门，上面挂了什么？',
  'Slide across the desk. Who is standing in the clerk’s place?':'拖过柜台，看看谁站在了接待员的位置上。',
  ...arcadeZh,

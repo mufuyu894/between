@@ -12,7 +12,7 @@ function el(tag,cls,text){
 function button(text,run,cls=''){
   const b=el('button',cls,text);b.type='button';b.onclick=run;return b;
 }
-export function createDetails(close,go){
+export function createDetails(close,go,readProfile){
   const dialog=el('dialog','receiver');dialog.id='receiver';
   const glass=el('div','faceplate'),page=el('div','page'),header=el('div','readout');
   const serial=el('span','serial'),back=button('↖  Back to tower   [Esc]',close,'leave');
@@ -54,7 +54,7 @@ export function createDetails(close,go){
       document.body.classList.add('in-module');
       serial.textContent=(content.tag||'TEST FEED')+'    /    CH '+channel+'    /    '+content.type;
       dialog.classList.toggle('tuned-guide',content.module==='index');
-      music.hidden=content.module!=='index';
+      music.hidden=!['index','archive'].includes(content.module);
       const game=content.module==='arcade';
       const position=order.indexOf(key);
       forward.hidden=position<0;
@@ -69,7 +69,7 @@ export function createDetails(close,go){
       if(game)serial.textContent='BETWEEN   /   CH '+channel+'   /   1P';
       root.className='programme '+content.module;
       root.replaceChildren();
-      unmount=mount({root,content,device:device.config,asset,close,go,el,button,demo});
+      unmount=mount({root,content,device:device.config,asset,close,go,el,button,demo,readProfile});
       dialog.showModal();root.scrollTop=0;
       (game ? root : root.querySelector('.station-row[aria-current]')||back).focus({preventScroll:true});
     },

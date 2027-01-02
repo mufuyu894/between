@@ -148,7 +148,13 @@ async function start(){
   const channels=hotelKeys(devices.get('large-404')?.screen?.panel,camera,optics.optics);
   const music=window.channelZero,deck=devices.get('play-deck');
   const again=select('ident-replay');
-  music.attach(createProjectScore);
+  music.attach(createProjectScore,e=>{
+    if(mode!=='tower'||overlayIsOpen)return true;
+    const point=e.changedTouches?.[0]??e;
+    if(!Number.isFinite(point.clientX)||!deck||e.button===1)return false;
+    const cursor=new T.Vector2(2*point.clientX/innerWidth-1,1-2*point.clientY/innerHeight);
+    return pick(cursor,camera,optics.optics)===deck.id;
+  });
   music.bind(()=>{local.silence();score.silenceFoley()},active=>{
     if(deck&&local.isActive(deck)!==active)local.activate(deck);
   });
@@ -175,7 +181,8 @@ async function start(){
       }
     }):undefined);
   }
-  const details=createDetails(returnToTower,(key,open)=>{pendingStation={key,open};returnToTower();});
+  const details=createDetails(returnToTower,(key,open)=>{pendingStation={key,open};returnToTower();},
+    jacket=>reader.open(4,jacket.getBoundingClientRect()));
   const followHash=()=>{
     const key=location.hash.slice(1);
     if(!Object.hasOwn(stations,key)||overlayIsOpen||entry)return;
@@ -201,6 +208,7 @@ async function start(){
     if(lastFocus instanceof HTMLElement)lastFocus.focus({preventScroll:true});
   }
   function putBackPrint(){
+    if(details.active)return;
     overlayIsOpen=false;activeOverlay=null;restoreView();
   }
   const reader=createPrintViewer({onClose:putBackPrint});
@@ -322,7 +330,7 @@ async function start(){
     if(mode!=='tower'||overlayIsOpen||!available(device)||plane.dragging||plane.busy||broadcast.boot<1)return;
     if(device.config.type==='print'){
       const rect=prints.rect(device,camera,optics.optics);
-      broadcast.cancel();lockView(false,false,true);
+      broadcast.cancel();lockView(false,device.index!==3,true);
       overlayIsOpen=true;activeOverlay=device.id;hovered=null;
       if(!reader.open(device.index,rect))putBackPrint();
       return;
@@ -361,7 +369,7 @@ async function start(){
     if((!watch&&cfg.type!=='screen-enter')||!device.screen)return;
     broadcast.cancel();
     // A silent CRT or picture comparison stays in the station’s soundscape.
-    lockView(false,device===primary||(watch&&!cfg.recording));
+    lockView(false,device===primary||cfg.target==='about'||(watch&&!cfg.recording));
     const content=watch?{}:contents[cfg.target]??contents['field-01'];
     if(content.module){
       // Fetch only the still needed for the selected receiver, during the push.
@@ -532,7 +540,7 @@ async function start(){
   });
   tune.addEventListener('click',()=>activate(primary));
   back.addEventListener('click',returnToTower);
-  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&entry&&!e.target.closest?.('#tuner'))returnToTower();});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&entry&&!reader.active&&!e.target.closest?.('#tuner'))returnToTower();});
   canvas.addEventListener('pointerdown',e=>{if(broadcast.boot<1&&e.button===1)broadcast.end();},{capture:true});
 
   const clip=new T.Matrix4(),view=new T.Frustum();

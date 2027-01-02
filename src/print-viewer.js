@@ -1,5 +1,6 @@
 import {asset} from './assets.js';
-import {tr} from './locale.js';
+import {printFile,printLocale} from './print-assets.js';
+import {tr,switchButton} from './locale.js';
 
 const titles=[
  ['Headphones','耳机','Playtest notes','试玩记录',
@@ -57,6 +58,8 @@ function mountViewer(onClose){
  <audio preload="none"></audio>`;
  document.body.append(pop);
  const $=key=>pop.querySelector('#print-'+key);
+ const language=switchButton();
+ $('close').before(language);
  const stage=$('stage'),sheet=$('sheet'),bar=$('bottom'),topbar=$('top'),shade=$('shade');
  const player=pop.querySelector('audio'),play=$('play'),wait=$('wait');
  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
@@ -68,8 +71,8 @@ function mountViewer(onClose){
  // Only this print's two 1440 × 1920 plates are held after the load.
  async function plate(i,side){
    const img=new Image();
-   img.dataset.key=i+side;
-   img.src=art('ink'+i+side+'.webp');
+   img.dataset.key=printLocale()+i+side;
+   img.src=printFile('ink'+i+side+'.webp');
    await img.decode();
    return img
  }
@@ -157,18 +160,23 @@ function mountViewer(onClose){
    prepare(token,i);
    return true;
  }
+ let revision=0;
  async function prepare(token,i){
+   const id=++revision;
+   const locale=printLocale();
    try{
      const pair=await Promise.all([plate(i,'f'),plate(i,'b')]);
-     if(token!==session)return;
+     if(id!==revision||token!==session||closing)return;
      paper??=makePaper($);
      paper.load(pair,i);
+     pop.dataset.edition=locale;
+     if(!loading){draw();return}
      clearTimeout(loadTimer);wait.hidden=true;loading=false;
      pop.removeAttribute('aria-busy');
      fit();
      motion(705,f=>{reveal=f});
    }catch(error){
-     if(token!==session)return;
+     if(id!==revision||token!==session||closing)return;
      console.warn('Could not open print',i+1,error);
      finish();
    }
@@ -327,7 +335,10 @@ function mountViewer(onClose){
    if(!player.paused)audioFrame=requestAnimationFrame(sound)
  }
  player.onplay=player.onpause=player.onended=player.onseeked=sound;
- window.addEventListener('between-language',()=>{if(session){label();sound()}});
+ window.addEventListener('between-language',()=>{
+   if(!session||closing)return;
+   label();sound();prepare(session,selected);
+ });
  window.addEventListener('resize',()=>{
    if(session&&!loading&&!closing){fit();constrain();draw()}
  });

@@ -1124,7 +1124,13 @@ button.station-sound:focus-visible,#skip:focus-visible{outline:1px solid #ffc985
 #print-bottom{justify-content:center;padding:0 8px calc(13px + env(safe-area-inset-bottom));gap:clamp(12px,2.2vw,28px);max-width:100%;flex-wrap:wrap;row-gap:0}
 #print-viewer button{white-space:nowrap;letter-spacing:.08em;min-height:43px;min-width:42px;text-shadow:0 1px 4px #0008;border:0;background:none;padding:0;color:#ead3b2;-webkit-tap-highlight-color:transparent}
 #print-viewer button:is(:hover,:focus-visible,[aria-pressed=true]){color:#ffa686}
-#print-close{margin-left:auto}
+#print-viewer #print-top .language-switch{position:static;margin-left:auto;flex:none;color:#f9c486}
+#print-viewer #print-close{flex:none;margin-left:0}
+@media(max-width:540px){
+ #print-sheet-name{font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+ #print-top{gap:3px}
+ #print-top button{font-size:11px}
+}
 #print-viewer #print-play{color:#f9c486;position:relative}
 #print-play:after{content:"";position:absolute;height:2px;bottom:0;background:currentColor;left:0;right:0;transform:scaleX(var(--head,0));transform-origin:left}
 #print-turn-guide{font:600 13px var(--cjk);color:#efc08e;letter-spacing:.08em;line-height:1.5;border-right:1px solid #a994736b;padding-right:clamp(12px,2.2vw,28px)}
@@ -1146,4 +1152,138 @@ button.station-sound:focus-visible,#skip:focus-visible{outline:1px solid #ffc985
  #print-turn-guide{width:100%;text-align:center;border:0;padding:0;font-size:12px}
  #print-viewer #print-bottom button{font-size:12px;min-height:34px;white-space:normal}
  #print-sheet{width:min(70vw,74cqh)}
+}
+
+/* A soft speaker cue on the leader, visible only if audio was blocked. */
+.station-sound[data-standby] i{
+  width:17px;height:14px;clip-path:none;display:inline-block;opacity:.94;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 16'%3E%3Cpath d='M1 6h3L9 2v12l-5-4H1Z' fill='%23f4d9a8'/%3E%3Cpath d='M12 5q3 3 0 6m3-9q6 6 0 12' fill='none' stroke='%23eeac70' stroke-width='1.6'/%3E%3C/svg%3E")
+}
+.station-sound[data-standby] b{display:none}
+
+/* CH 05. A contact sleeve and the four cassettes in their original order. */
+#receiver[data-show=archive] .faceplate{
+ background:radial-gradient(ellipse 77% 98% at 33% 37%,#372c28,#201b1b 63%,#0a0b0f);
+}
+#receiver .programme.archive{
+ display:grid;grid-template-columns:1fr 1.13fr;gap:6vw;
+ padding:3.6vh 1.4vw;align-content:safe center;align-items:safe center;
+}
+.archive .identity{display:flex;align-items:center;gap:2vw}
+#receiver .archive .jacket{
+ flex:none;width:clamp(106px,10.7vw,217px);padding:0;display:block;position:relative;
+ transform:rotate(-5deg);transition:transform .22s ease-out;
+ background:transparent;box-shadow:2px 6px 8px #0805098a;
+}
+.archive .jacket img{
+ display:block;width:100%;aspect-ratio:3/4;object-fit:cover;
+ filter:sepia(.21) brightness(.87) saturate(.74);
+ clip-path:polygon(0 0,100% 1%,99.4% 96%,94% 100%,1% 99.4%);
+}
+.archive .jacket:after{
+ content:"";position:absolute;top:-4%;height:10%;width:53%;left:24%;transform:rotate(9deg);
+ background:repeating-linear-gradient(89deg,#876b4214 0 2px,#ead7af22 2px 3px),linear-gradient(175deg,#e4c28a88,#f4daa872 51%,#c9a16b8c 54%);
+ clip-path:polygon(2% 0,98% 0,100% 20%,97% 33%,99% 65%,98% 100%,0 97%,2% 82%,0 44%,2% 30%);
+}
+#receiver .archive .jacket:is(:focus-visible,:hover){transform:rotate(-1deg) translateY(-4px)}
+.archive .byline{min-width:0}
+#receiver .archive .byline small{display:block;font-size:clamp(11px,1vw,19px);letter-spacing:.095em;color:#e3af7c}
+#receiver .archive .byline h1{
+ margin:.21em 0 .27em;line-height:1;letter-spacing:-.047em;
+ font:italic 700 clamp(36px,4.2vw,105px)/1 'Fraunces',Georgia,serif;white-space:nowrap;
+}
+html:lang(zh) #receiver .archive .byline h1{font:700 clamp(46px,5vw,120px)/1.08 var(--song);letter-spacing:.07em}
+#receiver .archive .education{font:500 clamp(13px,1vw,20px)/1.54 var(--cjk);color:#d5c7b5;margin:0;max-width:29ch;text-wrap:balance}
+.archive .education span{display:block}
+#receiver .archive .statement{
+ font:normal clamp(17px,1.45vw,29px)/1.55 Georgia,serif;color:#ecdfca;
+ margin:clamp(25px,4.3vh,70px) 0 clamp(19px,3.1vh,50px);max-width:40ch;text-wrap:pretty;
+}
+html:lang(zh) #receiver .archive .statement{font:500 clamp(16px,1.3vw,26px)/1.85 var(--cjk);max-width:32em}
+.archive .correspondence{display:flex;align-items:center;gap:1.1em;flex-wrap:wrap;border-block:1px solid #d2ab7959;padding:.69em 0}
+#receiver .archive .address{
+ display:inline-flex;align-items:center;gap:.7em;min-height:36px;
+ font:700 clamp(15px,1.27vw,26px)/1.3 "Courier New",monospace;
+ text-transform:none;letter-spacing:.005em;color:#ffdfaf;text-decoration:none;user-select:text;-webkit-user-select:text;
+}
+.archive .address:before{content:"✉";color:#ecad73;font:1.36em/1 Georgia}
+#receiver .archive .address:is(:hover,:focus-visible){color:#fff2d6;text-decoration:underline}
+#receiver .archive .copy-mail{
+ padding:.5em .73em;margin-left:auto;border:1px solid #c3916899;
+ font-size:clamp(11px,.9vw,17px);
+}
+.archive .sleeve-notes{margin-top:2.3vh}
+.archive .sleeve-notes summary{font-size:clamp(12px,1vw,19px);line-height:2.25;color:#d1ac85}
+.archive .sleeve-notes summary:hover{color:#fff2d6}
+.archive .sleeve-notes a{margin-right:1em}
+#receiver .archive .sleeve-notes p{font:clamp(15px,1.05vw,21px)/1.62 var(--cjk);max-width:49ch}
+#receiver .archive .catalogue-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:clamp(13px,2.7vh,37px)}
+#receiver .archive .catalogue-heading h2{font:italic 700 clamp(30px,3.4vw,73px)/1.17 'Fraunces',Georgia,serif;color:#fff2d6;margin:0}
+html:lang(zh) #receiver .archive .catalogue-heading h2{font:700 clamp(30px,3.2vw,77px)/1.25 var(--song);letter-spacing:.08em}
+#receiver .archive .catalogue-heading .rewind{display:block;width:auto;padding:8px 0;letter-spacing:.03em;color:#dfb37f;font-size:clamp(11px,.95vw,17px);text-align:right;background:transparent;border:0}
+#receiver .archive .rewind:is(:hover,:focus-visible){color:#fff1cc}
+#receiver .archive .cassette-spine{
+ --paint:#9f3824;
+ display:block;width:100%;padding:clamp(6px,.76vh,11px) clamp(12px,1.46vw,34px);
+ margin:0 0 .6vh;min-height:64px;position:relative;
+ border:1px solid #524234;border-radius:5px;
+ background:linear-gradient(180deg,#42372c,#211c19 12%,#29201b 80%,#0d0b0b 97%);
+ box-shadow:inset 0 1px #c09a665e,0 5px 6px #0907059e;
+ transition:transform .19s ease-out,box-shadow .17s;
+}
+#receiver .archive [data-channel=room]{--paint:#584539}
+#receiver .archive [data-channel=wall]{--paint:#8e482f}
+#receiver .archive [data-channel=cane]{--paint:#285850}
+#receiver .archive .cassette-spine:is(:focus-visible,:hover){
+ transform:translateX(-.86vw);box-shadow:inset 0 1px #c09a66ac,1px 4px 11px #100b08,0 0 1px 1px #dfaa74;
+}
+.archive .cassette-spine:before,.archive .cassette-spine:after{
+ content:"";position:absolute;top:44%;width:5px;height:5px;border-radius:50%;
+ background:linear-gradient(34deg,#6a5b4e 40%,#251d14 41% 62%,#7e7264 63%);box-shadow:0 0 1px 2px #120f0c;
+}
+.archive .cassette-spine:before{left:1.18%}.archive .cassette-spine:after{right:1.18%}
+#receiver .archive .spine-label{
+ position:relative;overflow:hidden;display:grid;
+ grid-template-columns:12% 23% minmax(0,1fr) auto;align-items:center;
+ height:clamp(63px,min(6.8vw,10vh),170px);gap:0;
+ background:linear-gradient(105deg,#cfbda0,#ecd7b3 32%,#d8c099 79%,#c9b08b);
+ box-shadow:inset 0 0 7px #6b49374c;
+}
+.archive .spine-label:after{content:"";position:absolute;inset:0;pointer-events:none;background:var(--grain);mix-blend-mode:multiply;opacity:.14}
+#receiver .archive .spine-label b{
+ height:100%;display:grid;place-items:center;background:var(--paint);
+ color:#fae6bd;font:700 clamp(21px,2.2vw,54px)/1 'Barlow Condensed',sans-serif;
+}
+#receiver .archive .spine-label img{width:100%;height:100%;min-height:0;object-fit:cover;filter:sepia(.38) contrast(.99) saturate(.7)}
+#receiver .archive .spine-title{padding-left:1.4vw;display:block;color:#2d211b;font:700 clamp(22px,2.38vw,53px)/1 'Barlow Condensed',sans-serif;letter-spacing:.005em}
+html:lang(zh) #receiver .archive .spine-title{font:800 clamp(21px,2vw,47px)/1.06 var(--song);letter-spacing:.055em}
+#receiver .archive .spine-title small{margin:.48em 0 0;font-size:clamp(10px,.88vw,17px);color:var(--paint);letter-spacing:.07em}
+#receiver .archive .spine-label i{color:var(--paint);font:normal clamp(15px,1.45vw,32px)/1 Georgia;margin:0 1.1vw}
+#receiver .archive .cassette-spine:is(:hover,:focus-visible) .spine-label{filter:brightness(1.1)}
+#receiver .archive .vacant{
+ display:flex;justify-content:space-between;align-items:center;margin-top:1.2vh;padding:0 1.8vw;
+ height:clamp(36px,5.2vh,64px);color:#b29b80;
+ background:#181411;box-shadow:inset 0 4px 9px #080604,0 1px 0 #b4916352;
+}
+#receiver .archive .vacant span{font:700 clamp(11px,.93vw,17px)/1 "Courier New",var(--cjk);text-transform:uppercase;letter-spacing:.125em}
+@media(max-width:960px){
+ #receiver .programme.archive{grid-template-columns:1fr;align-content:start;padding-inline:2.2vw;gap:3.6vh}
+ .archive .identity{gap:6vw}
+ #receiver .archive .jacket{width:clamp(86px,19vw,147px)}
+ #receiver .archive .byline h1{font-size:clamp(29px,7.7vw,56px)}
+ html:lang(zh) #receiver .archive .byline h1{font-size:clamp(34px,9.6vw,61px)}
+ #receiver .archive .statement,html:lang(zh) #receiver .archive .statement{max-width:none;line-height:1.58;margin:20px 0}
+ #receiver .archive .correspondence{gap:.4em}
+ #receiver .archive .address{font-size:clamp(13px,3vw,17px);gap:.4em}
+ #receiver .archive .sleeve-notes{margin-top:12px;display:flex;flex-wrap:wrap;gap:0 1.25em}
+ #receiver .archive .sleeve-notes details[open]{flex-basis:100%}
+ #receiver .archive .education{word-break:keep-all;text-wrap:balance}
+ #receiver .archive .catalogue-heading .rewind{font-size:10px}
+ #receiver .archive .spine-title,html:lang(zh) #receiver .archive .spine-title{padding-left:2.9vw;font-size:clamp(18px,4.3vw,30px)}
+ #receiver .archive .spine-label i{margin-inline:1.6vw}
+ #receiver .archive .vacant{padding-inline:4vw}
+ #receiver .archive .spine-label{height:clamp(55px,13vw,76px)}
+}
+@media(prefers-reduced-motion:reduce){
+ #receiver .archive :is(.jacket,.cassette-spine){transition:none;transform:none}
 }

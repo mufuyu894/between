@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {printFile,printLocale} from './print-assets.js';
 import {asset} from './assets.js';
 import {rayScale} from './optical-map.js';
 
@@ -128,31 +129,51 @@ function mountPrint(scene,host,params,index){
     return mesh;
   }
   layer(tape,w+72,h+72,0,0,1.5,0xe5d6c2);
-  loader.load(asset(dir+'slip'+index+'.png'),source=>{
-    const image=source.image;
-    const geometry=dieCut(image,w,h);
-    const material=new T.MeshBasicMaterial({map:paperTexture(image,w,h),color:0xc3b69e,side:T.DoubleSide});
-    s.body=new T.Mesh(geometry,material);
-    s.shadow=layer(paperTexture(image,w,h,true),w+32,h+32,1,-4,-.8,0x160a05);
-    root.add(s.body);s.pickMeshes.push(s.body);
-    root.updateMatrixWorld(true);
-    bend(s);
-    source.dispose();
-    // Only the free-hanging profile can turn all the way over. Upload a
-    // small reverse plate when approaching it, sharing the front geometry.
-    if(index===4)s.ensureReverse=()=>{
-      s.ensureReverse=null;
-      loader.load(asset(dir+'ink4b.webp'),back=>{
-        const map=paperTexture(back.image,w,h);
-        map.repeat.x=-1;map.offset.x=1;
-        material.side=T.FrontSide;material.needsUpdate=true;
-        const verso=new T.Mesh(geometry,new T.MeshBasicMaterial({map,color:0xb3a58c,side:T.BackSide}));
-        root.add(verso);s.pickMeshes.push(verso);
+  // Changing language swaps textures without resetting the moving sheet,
+  // its shadow or its pick geometry. Ignore late responses from older requests.
+  let request=0;
+  function reload(){
+    const id=++request,language=printLocale();
+    s.ensureReverse=null;
+    loader.load(printFile('slip'+index+'.png',language),source=>{
+      if(request!==id){source.dispose();return}
+      const image=source.image,map=paperTexture(image,w,h);
+      if(s.body){
+        s.body.material.map.dispose();
+        s.body.material.map=map;
+      }else{
+        const geometry=dieCut(image,w,h);
+        const material=new T.MeshBasicMaterial({map,color:0xc3b69e,side:T.DoubleSide});
+        s.body=new T.Mesh(geometry,material);
+        s.shadow=layer(paperTexture(image,w,h,true),w+32,h+32,1,-4,-.8,0x160a05);
+        root.add(s.body);s.pickMeshes.push(s.body);
         root.updateMatrixWorld(true);
-        back.dispose();
-      });
-    };
-  });
+        bend(s);
+      }
+      s.language=language;
+      source.dispose();
+      if(index===4)s.ensureReverse=()=>{
+        s.ensureReverse=null;
+        loader.load(printFile('ink4b.webp',language),back=>{
+          if(request!==id){back.dispose();return}
+          const map=paperTexture(back.image,w,h);
+          map.repeat.x=-1;map.offset.x=1;
+          if(s.verso){
+            s.verso.material.map.dispose();
+            s.verso.material.map=map;
+          }else{
+            s.body.material.side=T.FrontSide;s.body.material.needsUpdate=true;
+            s.verso=new T.Mesh(s.body.geometry,new T.MeshBasicMaterial({map,color:0xb3a58c,side:T.BackSide}));
+            root.add(s.verso);s.pickMeshes.push(s.verso);
+            root.updateMatrixWorld(true);
+          }
+          back.dispose();
+        });
+      };
+    });
+  }
+  reload();
+  window.addEventListener('between-language',reload);
   return s;
 }
 
@@ -200,6 +221,6 @@ export function createTowerPrints(scene,devices){
         }
       }
     },
-    inspect:(camera,lens)=>items.filter(s=>s.body).map(s=>({id:s.id,index:s.index,angle:s.theta,...rect(s,camera,lens)}))
+    inspect:(camera,lens)=>items.filter(s=>s.body).map(s=>({id:s.id,index:s.index,language:s.language,angle:s.theta,...rect(s,camera,lens)}))
   };
 }

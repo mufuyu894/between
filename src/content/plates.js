@@ -5,7 +5,7 @@ import {order,programmes,numberOf,previewURL,journalLoop,filmPrint} from './cata
 import {asset} from '../assets.js';
 import {tr} from '../locale.js';
 
-const shortNames={phones:'耳机',room:'404 客房',wall:'墙',cane:'盲杖之耳',about:'磁带索引'};
+const shortNames={phones:'耳机',room:'404 客房',wall:'墙',cane:'盲杖之耳',about:'个人档案'};
 const idents={'B   /   CAMP':'B   /   营地','ROOM TV':'客房电视','TAKE   03':'镜次   03',JOURNAL:'拍摄日志',CONTACT:'触地',FIELD:'现场'};
 
 // Test cards in the tube's own UV space. No DOM layer over the installation.
@@ -133,9 +133,12 @@ function slate(g,c,t,selected=-1,activeTitle=false){
         text(title.includes('BLIND CANE')?'BLIND CANE':title,53,477,106,paper,'900 sans-serif');
       }else text(id==='scope'?tr(title,'磁带记录'):tr('LISTEN   ▶','收听   ▶'),64,427,81,ink);break;}
     case 'about':
-      circles(545,268,219,'#cd8051',17,.2+t*.048);top(tr('REPLAY  /  04','回放  /  04'));
-      text(tr(title,'磁带索引'),57,331,122,paper,'italic serif',561);
-      text(tr('FOUR WORKS   /   CREDITS','四部作品   /   制作名单'),65,476,34,ink);break;
+      circles(575,277,189,'#b66c47',15,.2+t*.048);
+      top(tr('DESIGNER','游戏与交互设计'));
+      text(tr('SHIJIE BIAN','卞仕杰   /   SHIJIE BIAN'),59,191,38,ink,'bold monospace',459);
+      text(tr('Profile','个人档案'),53,337,118,paper,'italic serif',517);
+      line(62,406,680,406,ink,1.5);
+      text(tr('PORTFOLIO   /   CONTACT','作品集   /   联系方式'),64,476,42,paper,'bold monospace',585);break;
     case 'end':
       circles(384,270,209,'#bd7d47',12,t*.22);text(tr('END OF TAPE','磁带播完'),tr('en','zh')==='zh'?226:100,459,79);text(tr('◀◀   REWIND','◀◀   倒带'),258,518,30,ink);break;
     default:{
